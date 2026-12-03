@@ -1,0 +1,6 @@
+{
+  "name": "Orquestador de Saga: Trilogía Valeria y Marcos",
+  "description": "Estudio de producción editorial multilingüe conectado a Gemini 4 Hydrogen para planificar, auditar con doble filtro 10/10, redactar y transcrear la trilogía Valeria y Marcos en 6 idiomas.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
