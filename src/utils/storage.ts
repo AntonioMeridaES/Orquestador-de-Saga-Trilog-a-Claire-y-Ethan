@@ -474,10 +474,14 @@ export function composeCumulativeEditorNotes(
   feedbackHistory: EditorFeedbackRecord[] | undefined
 ): string {
   const current = (currentEditorNotes || '').trim();
+  const hasNewNamingRule = /REGLA PERMANENTE.*CAPÍTULOS 07–44|REGLA DE NOMBRES, APELLIDOS/u.test(current) ||
+    (feedbackHistory || []).some(r => r.scope === 'global' && r.activeInSaga !== false &&
+      /REGLA PERMANENTE.*CAPÍTULOS 07–44|REGLA DE NOMBRES, APELLIDOS/u.test(r.text));
   const activePriorGlobals = (Array.isArray(feedbackHistory) ? feedbackHistory : []).filter(
     (rec) => {
       if (rec.scope !== 'global') return false;
       if (rec.activeInSaga === false) return false;
+      if (hasNewNamingRule && /^GESTIÓN DE NOMBRES DE PERSONAJES\s/u.test(rec.text)) return false;
       const t = (rec.text || '').trim();
       if (!t) return false;
       if (current && (current === t || current.includes(t))) return false;
@@ -714,6 +718,12 @@ export function getBookValidationStats(book: BookState): BookValidationStats {
     allValidated: total > 0 && validated === total,
     nextUnlockedChapter,
   };
+}
+
+export function getNextChapterAction(book: BookState, chapterNumber: number, autoGenerate: boolean): 'open' | 'generate' | 'complete' {
+  const next = book.chapters.find(ch => ch.number === chapterNumber + 1);
+  if (!next) return 'complete';
+  return autoGenerate && !next.versions.ES?.text?.trim() ? 'generate' : 'open';
 }
 
 export function createDefaultBookAssembly(book: BookState): BookAssemblyData {

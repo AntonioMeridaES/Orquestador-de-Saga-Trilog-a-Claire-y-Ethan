@@ -1,0 +1,26 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo respeta escrupulosamente la cronología y la psicología del personaje. La transición entre la introspección del presente y el recuerdo de 2005 está bien ejecutada, manteniendo la coherencia con el 'slow burn' y la ética de Ethan. El detalle del vaho en el cristal y el estado de la carpeta integran correctamente el entorno físico con su estado emocional. No se observan contradicciones con la Biblia Argumental.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T13:59:08.913Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9342,
+    "outputTokens": 119,
+    "thoughtsTokens": 1391,
+    "cachedTokens": 0,
+    "totalTokens": 10852
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

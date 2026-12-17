@@ -16,6 +16,7 @@ export const CostOkBadge: React.FC<CostOkBadgeProps> = ({
   apiKeyReady = true,
   tone = 'onDark',
 }) => {
+  return null;
   const hasEnoughCredit = apiKeyReady && remainingEur >= estimatedEur;
   const priceText = formatEur(estimatedEur, { approx: true });
 

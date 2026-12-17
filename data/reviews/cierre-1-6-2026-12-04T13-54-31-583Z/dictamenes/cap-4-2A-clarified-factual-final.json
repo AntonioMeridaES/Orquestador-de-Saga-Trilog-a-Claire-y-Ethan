@@ -1,0 +1,27 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo cumple con la voz, el tono y la estructura exigidos. La transición entre el presente y el flashback de 2005 está bien ejecutada, reforzando la melancolía de Ethan sin caer en la traición ética. La inserción de Priya Nair es orgánica y respeta el semillero de personajes. El ritmo es adecuado y la introspección sobre la relación con Hannah es coherente con el desgaste natural previsto en la biblia, manteniendo la integridad ética del personaje.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T14:09:02.252Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 7602,
+    "outputTokens": 238,
+    "thoughtsTokens": 1782,
+    "cachedTokens": 0,
+    "totalTokens": 9622
+  },
+  "continuitySummary": "Ethan (39) realiza compras de iluminación con Hannah (37) en Back Bay. Se produce un flashback (2005) a una noche de estudio en la biblioteca con Claire. Tras separarse de Hannah, Ethan inspecciona una fachada en Back Bay donde interactúa brevemente con Priya Nair. El capítulo termina con Ethan regresando a pie al apartamento del South End bajo la lluvia. Se confirma que Ethan sigue viviendo con Hannah y que no ha tenido contacto directo con Claire en el presente.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "6b087b599bc4d799b1c2e3e5d8354b607208168e69936cc2d08b6c082fac230e",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

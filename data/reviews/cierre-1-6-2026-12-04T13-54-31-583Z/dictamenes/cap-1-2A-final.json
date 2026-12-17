@@ -1,0 +1,27 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo cumple satisfactoriamente con la voz narrativa, el tono y la dinámica familiar requeridos. La caracterización de Claire y sus hijas es precisa, reflejando el agotamiento cotidiano y la resiliencia solicitada sin caer en excesos. El ritmo es ágil y la transición entre las tareas domésticas y el trabajo freelance es orgánica. La semilla de la caja de mudanza se ha introducido correctamente, manteniendo la coherencia cronológica con los 19 años transcurridos desde los eventos universitarios.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T13:55:15.799Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 7908,
+    "outputTokens": 253,
+    "thoughtsTokens": 1183,
+    "cachedTokens": 0,
+    "totalTokens": 9344
+  },
+  "continuitySummary": "Ambientado en otoño de 2024, en el apartamento del South End, Boston. Claire (38) gestiona la rutina matutina con Zoe (16) y Maya (9) mientras intenta cumplir con una entrega de trabajo urgente. Se establece el contexto de su situación post-divorcio y la precariedad financiera. El capítulo introduce la caja de mudanza con objetos del pasado universitario (hace 19 años) que Claire evita abrir. El episodio finaliza con Claire saliendo del apartamento hacia el colegio de Maya.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "29313d2840c2af4cb5d415e6e3371a927b9978210ebd8115813bc22fddfc114e",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

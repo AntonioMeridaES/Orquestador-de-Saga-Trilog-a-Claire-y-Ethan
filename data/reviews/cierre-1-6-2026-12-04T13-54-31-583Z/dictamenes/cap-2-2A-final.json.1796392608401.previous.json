@@ -1,0 +1,27 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo presenta un equilibrio excelente entre la ejecución profesional (el conflicto de la viga) y la introspección personal del protagonista. La voz narrativa mantiene la melancolía contenida requerida para Ethan. El contraste entre su vida actual con Hannah, caracterizada por una cortesía funcional pero carente de profundidad emocional, y el recuerdo latente de Claire, está ejecutado con sutileza, sin caer en la villanización de la pareja ni en el melodrama innecesario. El ritmo es ágil y cumple con la escaleta sin adelantarse a los eventos futuros.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T13:55:29.493Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 8775,
+    "outputTokens": 277,
+    "thoughtsTokens": 1472,
+    "cachedTokens": 0,
+    "totalTokens": 10524
+  },
+  "continuitySummary": "Capítulo situado en otoño de 2024. Ethan (39) gestiona una incidencia técnica en una obra en Back Bay. Se confirma que lleva cinco años con Hannah, viviendo en una relación estable pero estancada. Ethan encuentra en su estudio un dibujo de un puente en una servilleta de hace 19 años (etapa universitaria, 2005), reforzando el canon temporal. El capítulo termina en el domicilio compartido de Ethan y Hannah en el South End, estableciendo la brecha emocional entre ambos. No hay contradicciones temporales con la biblia argumental.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "29313d2840c2af4cb5d415e6e3371a927b9978210ebd8115813bc22fddfc114e",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

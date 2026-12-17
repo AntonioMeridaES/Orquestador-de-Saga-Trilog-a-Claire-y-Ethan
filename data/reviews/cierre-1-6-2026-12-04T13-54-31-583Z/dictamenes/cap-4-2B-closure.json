@@ -1,0 +1,26 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo cumple con solvencia el objetivo de mostrar la desconexión latente de Ethan. La transición sensorial hacia el flashback de 2005 está bien ejecutada y preserva la voz introspectiva del personaje. Se han integrado correctamente los elementos requeridos (la cornisa, la interacción con Priya y las comunicaciones con Hannah) sin sobrecargar la trama ni forzar el drama. El ritmo es equilibrado y respeta la continuidad y el tono establecidos en la Biblia.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T14:07:41.774Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9104,
+    "outputTokens": 115,
+    "thoughtsTokens": 1306,
+    "cachedTokens": 0,
+    "totalTokens": 10525
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "6b087b599bc4d799b1c2e3e5d8354b607208168e69936cc2d08b6c082fac230e",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

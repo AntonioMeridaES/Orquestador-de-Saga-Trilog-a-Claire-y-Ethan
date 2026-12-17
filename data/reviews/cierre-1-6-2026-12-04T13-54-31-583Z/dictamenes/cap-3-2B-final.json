@@ -1,0 +1,26 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo mantiene el tono y la coherencia de la voz narrativa establecida. La dinámica entre Claire y Zoe se siente auténtica y el conflicto escolar está bien resuelto sin desviar el ritmo de la historia. La inserción de la cafetería Faro funciona orgánicamente dentro de la transición de la escena, respetando la semilla prevista sin forzar la narrativa. No se observan defectos estructurales, de continuidad o de tono que impidan la aprobación del manuscrito.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T13:55:50.917Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9653,
+    "outputTokens": 121,
+    "thoughtsTokens": 1445,
+    "cachedTokens": 0,
+    "totalTokens": 11219
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "29313d2840c2af4cb5d415e6e3371a927b9978210ebd8115813bc22fddfc114e",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

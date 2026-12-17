@@ -22,6 +22,8 @@ import {
   normalizeEditorialTypography,
   parseInlineFormattedRuns,
   stripLeadingChapterHeading,
+  isSceneBreak,
+  SCENE_BREAK_TEXT,
 } from './typography';
 
 const SERIF_FONT = 'Georgia';
@@ -53,7 +55,7 @@ function buildProseParagraphs(
   const cleanBlocks = (rawText || '')
     .replace(/\r\n/g, '\n')
     .split(/\n{2,}|\n/)
-    .map((b) => b.trim())
+    .map((b) => isSceneBreak(b) ? SCENE_BREAK_TEXT : b.trim())
     .filter((b) => b.length > 0 && !/^[-*_]{3,}$/.test(b));
 
   if (cleanBlocks.length === 0) {
@@ -76,9 +78,10 @@ function buildProseParagraphs(
   return cleanBlocks.map((block) => {
     const runs = parseInlineFormattedRuns(block);
     return new Paragraph({
-      alignment: AlignmentType.JUSTIFIED,
+      alignment: isSceneBreak(block) ? AlignmentType.CENTER : AlignmentType.JUSTIFIED,
+      keepNext: isSceneBreak(block),
       spacing: { after: 150, line: 324 },
-      indent: indentFirstLine ? { firstLine: 360 } : undefined,
+      indent: indentFirstLine && !isSceneBreak(block) ? { firstLine: 360 } : undefined,
       children: runs.map(
         (r) =>
           new TextRun({

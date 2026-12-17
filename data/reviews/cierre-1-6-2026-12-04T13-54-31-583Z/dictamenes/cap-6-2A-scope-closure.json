@@ -1,0 +1,27 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo cumple con rigor las directrices editoriales. El POV de Ethan se mantiene inalterado y coherente con el tono introspectivo aprobado. La integración de la carpeta de planos como elemento narrativo de su distracción está ejecutada con precisión, cumpliendo la microhistoria obligatoria. La interacción con Hannah refleja fielmente la convivencia actual (5 años de pareja, 3 de convivencia) sin introducir sospechas prematuras por parte de ella, lo que preserva la intención ética del 'slow burn'. No se observan contradicciones cronológicas ni de caracterización.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T14:01:53.942Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9254,
+    "outputTokens": 257,
+    "thoughtsTokens": 1272,
+    "cachedTokens": 0,
+    "totalTokens": 10783
+  },
+  "continuitySummary": "POV exclusivo: Ethan. Cronología: Reencuentro presente (otoño 2024) y flashback universitario (2005). Se confirma el estado de la relación con Hannah: 5 años juntos, 3 años de convivencia. Se cumple la microhistoria del estado de la carpeta de planos tras el encuentro. El secreto sobre el encuentro con Claire es autogestionado por Ethan en el momento de la cena, manteniendo la integridad del plan argumental sin que Hannah perciba el ocultamiento.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "6b087b599bc4d799b1c2e3e5d8354b607208168e69936cc2d08b6c082fac230e",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "El capítulo presenta una estructura sólida y mantiene la voz introspectiva y profesional de Ethan, cumpliendo correctamente con la dinámica de su relación inerte pero funcional con Hannah. El ritmo es adecuado y las transiciones entre el entorno laboral y el doméstico refuerzan el subtexto del personaje. La calificación se ve levemente afectada por una inconsistencia cronológica verificable respecto a la Biblia argumental, que debe ser ajustada para preservar la coherencia del universo de la obra.",
+    "corrections": [
+      "Ajuste cronológico en el recuerdo de 2005: El manuscrito indica que los personajes tenían 'veintidós años' en 2005. Según la Biblia argumental, Ethan (nacido en 1985) tenía 20 años en 2005. Se debe corregir a 'veinte años' para alinearse con los datos maestros de la línea temporal del 2.º curso de universidad."
+    ],
+    "auditedAt": "2026-12-04T13:55:37.343Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 8742,
+    "outputTokens": 218,
+    "thoughtsTokens": 2058,
+    "cachedTokens": 0,
+    "totalTokens": 11018
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "29313d2840c2af4cb5d415e6e3371a927b9978210ebd8115813bc22fddfc114e",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

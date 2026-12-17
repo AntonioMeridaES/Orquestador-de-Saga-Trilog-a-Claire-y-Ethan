@@ -1,0 +1,32 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "El capítulo cumple con rigor los estándares del género y la biblia argumental. La voz de Ethan está perfectamente diferenciada, manteniendo esa introspección melancólica sin caer en el head-hopping. El equilibrio entre el presente (la tensión ética) y el pasado (el flashback de 2005) refuerza la naturaleza del 'slow burn' sin villanizar a Hannah, tal como exige la estrategia de la trilogía.",
+    "corrections": [
+      "La transición al flashback de 2005 es efectiva, pero para potenciar el estilo de la obra, asegúrate de que el disparador sensorial (la escuela cerrada) conecte más directamente con una sensación física o un olor antes del 'tirón seco', haciendo el salto al pasado más fluido.",
+      "El diálogo con Hannah es impecable en tono; es vital mantener esa naturalidad en los próximos capítulos para que el peso de la omisión de Ethan recaiga exclusivamente en su propia conciencia, no en un conflicto externo forzado.",
+      "La referencia a la carpeta mojada como símbolo del conflicto está muy bien integrada; cuida de no exagerar su presencia en los siguientes capítulos para que no se convierta en un 'MacGuffin' demasiado evidente.",
+      "Revisar la consistencia de la mención de las 'diez manzanas' (distancia) con la caminata que Ethan realiza, asegurando que el ritmo de la narrativa mantenga la sensación de tiempo real de los quince minutos de trayecto."
+    ],
+    "auditedAt": "2026-12-04T09:49:53.640Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9145,
+    "outputTokens": 469,
+    "thoughtsTokens": 1462,
+    "cachedTokens": 0,
+    "totalTokens": 11076
+  },
+  "continuitySummary": "Capítulo 6 (POV Ethan). Otoño 2024. Ethan regresa a casa en el South End tras el reencuentro en 'El Faro'. Se establece el flashback a 2005 (estudiantes, 19 años atrás), consolidando la cronología canónica. Ethan opta por ocultar su encuentro con Claire a Hannah, marcando el inicio del conflicto interno. Hannah (37 años) aparece como figura serena y estable, evitando la villanización. El capítulo termina con la carpeta de planos (símbolo del encuentro) y el secreto guardado por Ethan.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "263a76baebb872892d3bef6adb017bbb714e640ab952097697ba45488b88a655",
+    "3": "50cf98eed2b2d707519a937f711dc42f8bcc2b7b7fc27498ed7db285e165da4c",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "0860dd3dff6fea6b46ecc44bd2d8ee2c42aeccc7a1f24ff5bc2691fbabc6ca9e",
+    "6": "3ac734302f2e761278f3298a568974bc77010553b271ea8b23d3c9858a257fb9"
+  }
+}

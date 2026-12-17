@@ -5,6 +5,7 @@ import { countWords } from './storage';
 import {
   normalizeEditorialTypography,
   stripLeadingChapterHeading,
+  isSceneBreak,
 } from './typography';
 
 interface EmbeddedFontPack {
@@ -934,6 +935,11 @@ export async function exportPhase2ChapterPdf(
     .filter(Boolean);
 
   for (const para of paragraphs) {
+    // Keep a scene marker with at least the first two lines of the following scene.
+    if (isSceneBreak(para) && y > pageHeight - 25 - 3 * 5.9) {
+      doc.addPage();
+      y = 28;
+    }
     const lines = doc.splitTextToSize(para, contentWidth);
     for (const line of lines) {
       if (y > pageHeight - 25) {
@@ -943,7 +949,8 @@ export async function exportPhase2ChapterPdf(
         doc.setFontSize(11.5);
         doc.setTextColor(26, 26, 26);
       }
-      doc.text(line, marginX, y);
+      doc.text(line, isSceneBreak(para) ? pageWidth / 2 : marginX, y,
+        isSceneBreak(para) ? { align: 'center' } : undefined);
       y += 5.9;
     }
     y += 3.2;

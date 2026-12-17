@@ -1,0 +1,46 @@
+{
+  "backup": "D:\\Libros\\Orquestador de Saga Trilogía Claire y Ethan\\data\\recovery\\regla-nombres-2026-12-05T15-47-03-842Z",
+  "saved": true,
+  "superseded": [
+    "fb-mwqsl6um-ijas"
+  ],
+  "ruleIncludedOnce": true,
+  "chaptersUnchanged": [
+    {
+      "number": 1,
+      "sha256": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+      "humanValidated": true
+    },
+    {
+      "number": 2,
+      "sha256": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+      "humanValidated": true
+    },
+    {
+      "number": 3,
+      "sha256": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+      "humanValidated": true
+    },
+    {
+      "number": 4,
+      "sha256": "6b087b599bc4d799b1c2e3e5d8354b607208168e69936cc2d08b6c082fac230e",
+      "humanValidated": true
+    },
+    {
+      "number": 5,
+      "sha256": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+      "humanValidated": true
+    },
+    {
+      "number": 6,
+      "sha256": "59c4d44ccdc824fdb6c993882531fd3efaeabf73599c699735a6fd0c980a945d",
+      "humanValidated": false
+    },
+    {
+      "number": 7,
+      "sha256": "d0abc225eefc2120b730d55dbc62db839fd1f7fa703816d5f564f950fda03a00",
+      "humanValidated": false
+    }
+  ],
+  "geminiCalls": 0
+}

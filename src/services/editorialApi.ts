@@ -4,7 +4,9 @@ import type {
   BookState,
   ChapterData,
   CriticQAReport,
+  GlobalContinuityReport,
   LanguageCode,
+  LiteralEditVerification,
   POVCharacter,
   ParallelCharacterSeed,
   SagaState,
@@ -12,12 +14,17 @@ import type {
   TokenUsageStats,
   VolumeChronicle,
 } from '../types/saga';
+import type { GlobalBatchRequest } from './globalContinuity';
+import { isProviderUnavailable, SERVICE_UNAVAILABLE_MAX_RETRIES, WRITER_UNAVAILABLE_MAX_RETRIES, unavailableWaitSeconds } from './apiRetryPolicy';
 
 export const RPM_COOLDOWN_SECONDS = 25;
 export const RATE_LIMIT_WAIT_SECONDS = 65;
 export const RATE_LIMIT_MAX_RETRIES = 5;
+export const CHAPTER_RATE_LIMIT_MAX_RETRIES = 2;
 
 export interface RateLimitRetryEvent {
+  statusCode?: 429 | 503;
+  model?: string;
   url: string;
   attempt: number;
   maxRetries: number;
@@ -31,16 +38,18 @@ export class ApiRequestError extends Error {
   quotaScope?: string;
   rawApiError?: string;
   isRateLimit429?: boolean;
+  isUnavailable503?: boolean;
 
   constructor(
     message: string,
-    opts?: { quotaScope?: string; rawApiError?: string; isRateLimit429?: boolean }
+    opts?: { quotaScope?: string; rawApiError?: string; isRateLimit429?: boolean; isUnavailable503?: boolean }
   ) {
     super(message);
     this.name = 'ApiRequestError';
     this.quotaScope = opts?.quotaScope;
     this.rawApiError = opts?.rawApiError;
     this.isRateLimit429 = opts?.isRateLimit429;
+    this.isUnavailable503 = opts?.isUnavailable503;
   }
 }
 
@@ -72,10 +81,10 @@ export async function waitSecondsAbortable(
   const total = Math.max(0, Math.ceil(seconds));
   if (total === 0) return;
 
-  for (let remaining = total; remaining > 0; remaining--) {
-    if (signal?.aborted) {
-      throw new DOMException('Operación cancelada durante la pausa.', 'AbortError');
-    }
+  const deadline = Date.now() + total * 1000;
+  while (Date.now() < deadline) {
+    if (signal?.aborted) throw new DOMException('Operación cancelada durante la pausa.', 'AbortError');
+    const remaining = Math.ceil((deadline - Date.now()) / 1000);
     onTick?.(remaining);
     await new Promise<void>((resolve, reject) => {
       const onAbort = () => {
@@ -85,14 +94,20 @@ export async function waitSecondsAbortable(
       const timer = setTimeout(() => {
         signal?.removeEventListener('abort', onAbort);
         resolve();
-      }, 1000);
+      }, Math.min(1000, Math.max(0, deadline - Date.now())));
       signal?.addEventListener('abort', onAbort, { once: true });
     });
   }
+  signal?.throwIfAborted();
+  onTick?.(0);
 }
 
 async function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
   let retryCount = 0;
+  let unavailableRetries = 0;
+  const unavailableLimit = url === '/api/agents/write-chapter' ? WRITER_UNAVAILABLE_MAX_RETRIES : SERVICE_UNAVAILABLE_MAX_RETRIES;
+  const maxRetries = url === '/api/agents/write-chapter' ? WRITER_UNAVAILABLE_MAX_RETRIES : ['/api/agents/review-manuscript', '/api/agents/global-continuity'].includes(url)
+    ? CHAPTER_RATE_LIMIT_MAX_RETRIES : RATE_LIMIT_MAX_RETRIES;
 
   while (true) {
     if (signal?.aborted) {
@@ -126,7 +141,25 @@ async function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Pr
         ? data.quotaScope.trim()
         : classifyClientQuotaScope(rawApiError);
 
-    if (isRateLimit429 && retryCount < RATE_LIMIT_MAX_RETRIES) {
+    const dailyQuotaExhausted = quotaScope.startsWith('RPD');
+    const unavailable = !res.ok && isProviderUnavailable(res.status, data);
+    if (unavailable && unavailableRetries < unavailableLimit && retryCount < maxRetries) {
+      unavailableRetries++;
+      retryCount++;
+      // Same operation/model, bounded exponential delay; the SDK itself makes one attempt.
+      const requestedWait = Number(data.retryAfterSeconds || res.headers.get('Retry-After'));
+      const waitSeconds = Math.max(unavailableWaitSeconds(unavailableRetries),
+        Number.isFinite(requestedWait) && requestedWait > 0 ? Math.min(120, Math.ceil(requestedWait)) : 0);
+      try {
+        await waitSecondsAbortable(waitSeconds, signal, remainingSeconds => {
+          rateLimitListener?.({ url, statusCode: 503, model: typeof data.model === 'string' ? data.model : undefined, attempt: unavailableRetries,
+            maxRetries: unavailableLimit, totalWaitSeconds: waitSeconds, remainingSeconds,
+            quotaScope: 'Saturación temporal de Gemini', rawApiError });
+        });
+      } finally { rateLimitListener?.(null); }
+      continue;
+    }
+    if (isRateLimit429 && !dailyQuotaExhausted && retryCount < maxRetries) {
       retryCount += 1;
       const waitSeconds = RATE_LIMIT_WAIT_SECONDS;
 
@@ -134,8 +167,10 @@ async function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Pr
         await waitSecondsAbortable(waitSeconds, signal, (remainingSeconds) => {
           rateLimitListener?.({
             url,
+            statusCode: 429,
+            model: typeof data.model === 'string' ? data.model : undefined,
             attempt: retryCount,
-            maxRetries: RATE_LIMIT_MAX_RETRIES,
+            maxRetries,
             totalWaitSeconds: waitSeconds,
             remainingSeconds,
             quotaScope,
@@ -150,9 +185,17 @@ async function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Pr
     }
 
     if (!res.ok) {
+      if (unavailable) {
+        throw new ApiRequestError(
+          `Gemini${data.model ? ` (${data.model})` : ''} sigue temporalmente saturado (503)${unavailableRetries ? ` tras ${unavailableRetries} reintento${unavailableRetries === 1 ? '' : 's'} con el mismo modelo` : ''}. ` +
+          'Se detiene para proteger la cuota. El trabajo guardado se conserva; pulsa «Reanudar» más tarde para continuar desde el paso pendiente.',
+          { rawApiError, isUnavailable503: true });
+      }
       if (isRateLimit429) {
         throw new ApiRequestError(
-          `Error 429 [${quotaScope}] persistente tras ${RATE_LIMIT_MAX_RETRIES} reintentos automáticos de ${RATE_LIMIT_WAIT_SECONDS}s. Todo tu progreso guardado en localStorage sigue intacto. Detalle API: ${rawApiError}`,
+          dailyQuotaExhausted
+            ? `Cuota diaria agotada. Se detiene sin reintentos; el borrador y las revisiones completadas quedan guardados. Detalle API: ${rawApiError}`
+            : `Error 429 [${quotaScope}] tras ${retryCount} reintentos. El progreso guardado sigue intacto. Detalle API: ${rawApiError}`,
           { quotaScope, rawApiError, isRateLimit429: true }
         );
       }
@@ -271,8 +314,16 @@ export interface ChapterOutlineResponse {
 }
 
 export interface WriteChapterResponse {
+  writerFallback?: string;
   text: string;
   wordCount: number;
+  incomplete?: boolean;
+  usage?: TokenUsageStats;
+}
+
+export interface ManuscriptReviewResponse {
+  report: AuditReport;
+  continuitySummary?: string;
   usage?: TokenUsageStats;
 }
 
@@ -301,6 +352,27 @@ export type BridgeChronicleResponse = VolumeChronicle & {
 };
 
 export const editorialApi = {
+  reviewGlobalContinuity(params: GlobalBatchRequest, signal?: AbortSignal) {
+    return postJson<{ valid: boolean; report?: GlobalContinuityReport; error?: string; usage?: TokenUsageStats }>(
+      '/api/agents/global-continuity', params, signal);
+  },
+  reviewManuscript(params: {
+    bible: string;
+    chronicles: VolumeChronicle[];
+    bookNumber: BookNumber;
+    bookTitle: string;
+    chapterNumber: number;
+    chapterTitle: string;
+    pov: POVCharacter;
+    reviewer: '2A' | '2B';
+    chapterText: string;
+    continuityContext: string;
+    editorNotes: string;
+    chapterFeedback: string;
+    literalVerification?: LiteralEditVerification;
+  }, signal?: AbortSignal) {
+    return postJson<ManuscriptReviewResponse>('/api/agents/review-manuscript', params, signal);
+  },
   architectEscaleta(
     params: {
       bible: string;
@@ -443,6 +515,7 @@ export const editorialApi = {
       chapterFeedback?: string;
       previousChapterText?: string;
       isEditorRevision?: boolean;
+      continuityContext?: string;
     },
     signal?: AbortSignal
   ) {

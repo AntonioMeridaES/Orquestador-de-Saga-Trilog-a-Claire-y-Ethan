@@ -23,7 +23,7 @@ export interface BudgetConfig {
   limitEur: number;
   /** Prior EUR already spent in Google Billing before in-app real tracking */
   initialSpentEur: number;
-  /** Real EUR automatically accumulated from Gemini usageMetadata calls */
+  /** Paid-rate EUR equivalent from measured tokens; not an actual bill on the free tier. */
   trackedSpentEur: number;
   updatedAt: string;
 }
@@ -38,6 +38,9 @@ export type AgentId =
   | 'AGENT_5';
 
 export interface AuditReport {
+  reviewState?: 'invalid' | 'uncertain';
+  checks?: import('../services/editorialControls').EditorialCheck[];
+  controlVersion?: string;
   score: number;
   passed: boolean;
   diagnosis: string;
@@ -67,6 +70,39 @@ export interface ChapterLanguageVersion {
   wordCount: number;
   updatedAt: string;
   qaReport?: CriticQAReport;
+  continuitySummary?: string;
+}
+
+export interface ChapterProductionRun {
+  id: string;
+  contextKey: string;
+  startedAt: string;
+  status: 'running' | 'pending' | 'certified' | 'interrupted';
+  round: number;
+  text: string;
+  reviewerA?: AuditReport;
+  reviewerB?: AuditReport;
+  continuitySummary?: string;
+  previousVersion?: ChapterLanguageVersion;
+  mode?: 'generation' | 'review' | 'literal';
+  literalEdits?: LiteralReplacement[];
+  literalCheck?: { applied: number; alreadyApplied: number; verified: true };
+  calls: Array<{
+    step: 'write' | 'local-edit' | '2A' | '2B';
+    round: number;
+    usage?: TokenUsageStats;
+  }>;
+  error?: string;
+}
+
+export interface LiteralReplacement {
+  from: string;
+  to: string;
+}
+
+export interface LiteralEditVerification {
+  originalText: string;
+  replacements: LiteralReplacement[];
 }
 
 export interface ParallelCharacterAppearance {
@@ -107,6 +143,7 @@ export interface ChapterData {
   humanValidated?: boolean;
   humanValidatedAt?: string;
   chapterFeedback?: string;
+  productionRun?: ChapterProductionRun;
 }
 
 export interface BookAssemblyData {
@@ -175,6 +212,7 @@ export interface BookState {
   title: string;
   subtitle: string;
   targetChapterCount: number;
+  globalContinuityCheckpoints?: GlobalContinuityCheckpoint[];
   // Phase 1: Escaleta (44 caps) & Multilingual Mini-Book (~2 pages per chapter)
   miniBookOverviewEs?: string;
   miniBooks: Partial<Record<LanguageCode, string>>;
@@ -190,6 +228,31 @@ export interface BookState {
   // Closure status
   closed: boolean;
   closedAt?: string;
+}
+
+export interface GlobalContinuityIssue {
+  chapters: number[];
+  category: string;
+  message: string;
+  correction: string;
+}
+
+export interface GlobalContinuityReport {
+  score: number;
+  passed: boolean;
+  diagnosis: string;
+  issues: GlobalContinuityIssue[];
+  /** Factual continuity memory, with unresolved issues carried forward explicitly. */
+  ledger: string;
+  auditedAt: string;
+}
+
+export interface GlobalContinuityCheckpoint {
+  through: number;
+  contextKey: string;
+  chapterHashes: Record<number, string>;
+  report: GlobalContinuityReport;
+  usage?: TokenUsageStats;
 }
 
 export interface AgentLogEntry {

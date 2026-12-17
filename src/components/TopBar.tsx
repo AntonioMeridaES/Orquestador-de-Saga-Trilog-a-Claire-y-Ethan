@@ -192,28 +192,24 @@ export const TopBar: React.FC<TopBarProps> = ({
                     />
                   </svg>
                 )}
-                <span>{drive.connecting ? 'Conectando...' : 'Conectar Google Drive'}</span>
+                <span>{drive.connecting ? 'Conectando...' : 'Conectar Carpeta Local'}</span>
               </button>
 
               <button
                 type="button"
                 disabled={drive.connecting}
                 onClick={drive.onReconnect}
-                title="Forzar nueva ventana de permisos de Google Drive (drive.file) si un token anterior quedó cacheado"
+                title="Recargar estado desde data/orquestador_saga_claire_y_ethan_cloud.json"
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-[#F5F2EB] bg-[#14171D] hover:bg-[#1C2029] border border-[#2A303C] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-[#D4A359]" aria-hidden="true" />
-                <span>Reconectar / Cambiar permisos Drive</span>
+                <span>Recargar del Proyecto</span>
               </button>
             </div>
           ) : (
             <div className="inline-flex flex-wrap items-center gap-1.5">
               <div
-                title={
-                  drive.userEmail
-                    ? `Conectado como ${drive.userEmail} · Carpeta: Libro_Trilogía «Claire y Ethan»`
-                    : 'Sincronizado con Google Drive'
-                }
+                title="Sincronizado con carpeta local data/ y libros/"
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#A7F3D0] bg-[#0F241B] border border-[#226243] rounded-md whitespace-nowrap"
               >
                 {drive.syncing ? (
@@ -225,8 +221,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                   {drive.syncing
                     ? 'Sincronizando...'
                     : syncedTimeLabel
-                      ? `Sincronizado con Drive · ${syncedTimeLabel}`
-                      : 'Sincronizado con Drive'}
+                      ? `Sincronizado en Proyecto · ${syncedTimeLabel}`
+                      : 'Sincronizado en Proyecto'}
                 </span>
               </div>
 
@@ -234,180 +230,30 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 disabled={drive.syncing}
                 onClick={drive.onManualSave}
-                title="Guardar ahora en Mi unidad / Libro_Trilogía «Claire y Ethan»"
+                title="Guardar ahora en data/ y libros/"
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#E5FAF0] bg-[#143326] hover:bg-[#1B4634] border border-[#2A7250] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
               >
                 <CloudUpload className="w-3.5 h-3.5 text-[#34D399]" aria-hidden="true" />
-                <span>Guardar en Drive</span>
+                <span>Guardar en Proyecto</span>
               </button>
 
               <button
                 type="button"
                 disabled={drive.syncing || drive.connecting}
                 onClick={drive.onReconnect}
-                title="Forzar nueva ventana de permisos de Google Drive (drive.file) o cambiar de cuenta"
+                title="Recargar estado desde data/orquestador_saga_claire_y_ethan_cloud.json"
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-[#F5F2EB] bg-[#14171D] hover:bg-[#1C2029] border border-[#2A303C] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-[#D4A359]" aria-hidden="true" />
-                <span>Reconectar / Cambiar permisos Drive</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={drive.syncing}
-                onClick={drive.onDisconnect}
-                title="Desconectar Google Drive"
-                aria-label="Desconectar Google Drive"
-                className="p-1.5 text-[#8A909C] hover:text-[#F5F2EB] border border-[#252A34] hover:border-[#3A4150] rounded-md transition-colors cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Recargar del Proyecto</span>
               </button>
             </div>
           )}
 
-          {/* API Credit & Budget Cap Indicator */}
-          <div className="relative" ref={budgetRef}>
-            <button
-              type="button"
-              onClick={() => setBudgetOpen((v) => !v)}
-              title="Configurar tope mensual en euros y consultar saldo estimado de tu API Key"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono tabular-nums rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
-                !budget.apiKeyReady
-                  ? 'bg-[#2C1317] border-[#7F1D32] text-[#FDA4AF]'
-                  : hasHealthyCredit
-                    ? 'bg-[#0F2019] border-[#215C41] text-[#A7F3D0] hover:bg-[#142B22]'
-                    : 'bg-[#271C0F] border-[#784A16] text-[#FCD34D] hover:bg-[#322312]'
-              }`}
-            >
-              {!budget.apiKeyReady ? (
-                <AlertTriangle className="w-3.5 h-3.5 text-[#FB7185] shrink-0" aria-hidden="true" />
-              ) : hasHealthyCredit ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399] shrink-0" aria-hidden="true" />
-              ) : (
-                <Wallet className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" aria-hidden="true" />
-              )}
-              <span>
-                {budget.apiKeyReady
-                  ? `Crédito: ${formatEur(budget.summary.remainingEur)} / ${formatEur(budget.summary.limitEur)}`
-                  : 'API Key no configurada'}
-              </span>
-            </button>
-
-            {budgetOpen && (
-              <div className="absolute right-0 mt-2 w-80 p-4 rounded-lg border border-[#2C3240] bg-[#12151B] shadow-2xl z-50 space-y-3.5 text-xs">
-                <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#22262E]">
-                  <div>
-                    <p className="font-semibold text-[#F5F2EB]">Control de Crédito API (€)</p>
-                    <p className="text-[11px] font-mono text-[#8E94A0] mt-0.5">
-                      {budget.apiKeyReady
-                        ? 'GEMINI_API_KEY activa · Modo ultra-ahorro'
-                        : 'GEMINI_API_KEY no detectada en el servidor'}
-                    </p>
-                  </div>
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${
-                      budget.apiKeyReady
-                        ? 'bg-[#0F241B] text-[#34D399] border border-[#1F563D]'
-                        : 'bg-[#36131A] text-[#FDA4AF] border border-[#7F1D32]'
-                    }`}
-                  >
-                    {budget.apiKeyReady ? 'API OK' : 'FALTA'}
-                  </span>
-                </div>
-
-                {/* Progress bar */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
-                    <span className="text-[#9CA2AE]">
-                      Gastado: {formatEur(budget.summary.totalSpentEur)}
-                    </span>
-                    <span className="text-[#34D399] font-semibold">
-                      Quedan: {formatEur(budget.summary.remainingEur)}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded bg-[#1E222B] overflow-hidden">
-                    <div
-                      className={`h-full transition-all ${
-                        budget.summary.percentUsed >= 90
-                          ? 'bg-[#F43F5E]'
-                          : budget.summary.percentUsed >= 70
-                            ? 'bg-[#F59E0B]'
-                            : 'bg-[#34D399]'
-                      }`}
-                      style={{ width: `${Math.min(100, Math.max(2, budget.summary.percentUsed))}%` }}
-                    />
-                  </div>
-                  <p className="text-[10px] font-mono text-[#7E8490] tabular-nums">
-                    Previo Google Billing: {formatEur(budget.summary.initialSpentEur)} · Medido en app:{' '}
-                    {formatEur(budget.summary.trackedSpentEur)}
-                  </p>
-                </div>
-
-                {/* Quick cap presets */}
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-mono text-[#8A909C] mr-1">Tope rápido:</span>
-                  {[3, 8.99, 20].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setLimitDraft(preset.toFixed(2))}
-                      className="px-2 py-0.5 text-[10px] font-mono rounded bg-[#1B1F27] hover:bg-[#252B36] border border-[#2D3340] text-[#DFDCD5] cursor-pointer"
-                    >
-                      {formatEur(preset)}
-                    </button>
-                  ))}
-                </div>
-
-                <form onSubmit={handleSaveBudget} className="space-y-2.5">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <label className="block space-y-1">
-                      <span className="text-[10px] font-mono text-[#9EA4B0]">Tope mensual (€)</span>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={limitDraft}
-                        onChange={(e) => setLimitDraft(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded bg-[#0A0C0F] border border-[#2A303C] text-[#F5F2EB] font-mono text-xs focus:outline-none focus:border-[#D4A359]"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-[10px] font-mono text-[#9EA4B0]">Ya gastado (€)</span>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={initialDraft}
-                        onChange={(e) => setInitialDraft(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded bg-[#0A0C0F] border border-[#2A303C] text-[#F5F2EB] font-mono text-xs focus:outline-none focus:border-[#D4A359]"
-                      />
-                    </label>
-                  </div>
-
-                  <p className="text-[10px] text-[#848A96] leading-relaxed">
-                    Google no expone el saldo de Cloud Billing mediante la API Key de Gemini; ajusta aquí tu tope y gasto previo para que el <span className="text-[#34D399]">OK verde</span> de cada botón refleje tu saldo real.
-                  </p>
-
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    {budget.summary.trackedSpentEur > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => budget.onUpdateBudget({ resetTracked: true })}
-                        className="text-[11px] text-[#9EA4B0] hover:text-[#F5F2EB] underline cursor-pointer"
-                      >
-                        Poner medido a 0 €
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-                    <button
-                      type="submit"
-                      className="px-3 py-1.5 text-xs font-semibold text-[#0B0C0E] bg-[#D4A359] hover:bg-[#E2B56E] rounded cursor-pointer"
-                    >
-                      Guardar saldo
-                    </button>
-                  </div>
-                </form>
-              </div>
-            )}
+          {/* Local Mode Indicator (no API credit / balance UI) */}
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono rounded-md border bg-[#0F2019] border-[#215C41] text-[#A7F3D0] whitespace-nowrap">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399] shrink-0" aria-hidden="true" />
+            <span>Modo Local (Antigravity)</span>
           </div>
 
           <button

@@ -1,0 +1,27 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo es excelente y se alinea perfectamente con el tono de la trilogía. La caracterización de Zoe es coherente con su edad y su cinismo es un reflejo bien construido de la fragilidad de Claire. El ritmo es ágil y la transición hacia el descubrimiento de la nueva cafetería en el South End ocurre de forma natural, sin forzar la trama. La voz narrativa está muy bien definida, manteniendo el equilibrio entre la introspección adulta y el caos de la vida cotidiana sin caer en sentimentalismos excesivos.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T09:49:05.476Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9604,
+    "outputTokens": 245,
+    "thoughtsTokens": 1405,
+    "cachedTokens": 0,
+    "totalTokens": 11254
+  },
+  "continuitySummary": "Capítulo 3 situado en un martes de otoño de 2024. Claire acude al High School tras un incidente de Zoe con un profesor, revelando la brillantez académica de la hija. Se refuerza la conexión emocional madre-hija mediante gestos táctiles (la bufanda) que compensan la barrera del sarcasmo. El capítulo concluye con Claire conduciendo por el South End y avistando la nueva cafetería con un farolillo dorado, preparando el escenario para futuras interacciones.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "263a76baebb872892d3bef6adb017bbb714e640ab952097697ba45488b88a655",
+    "3": "50cf98eed2b2d707519a937f711dc42f8bcc2b7b7fc27498ed7db285e165da4c",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "0860dd3dff6fea6b46ecc44bd2d8ee2c42aeccc7a1f24ff5bc2691fbabc6ca9e",
+    "6": "3ac734302f2e761278f3298a568974bc77010553b271ea8b23d3c9858a257fb9"
+  }
+}

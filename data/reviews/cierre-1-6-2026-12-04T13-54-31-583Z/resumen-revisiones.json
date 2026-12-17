@@ -1,0 +1,50 @@
+[
+  {
+    "chapter": 1,
+    "reviewerA": 10,
+    "reviewerB": 10,
+    "status": "certified",
+    "sourceHash": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "humanValidated": true
+  },
+  {
+    "chapter": 2,
+    "reviewerA": 10,
+    "reviewerB": 10,
+    "status": "certified",
+    "sourceHash": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "humanValidated": false
+  },
+  {
+    "chapter": 3,
+    "reviewerA": 10,
+    "reviewerB": 10,
+    "status": "certified",
+    "sourceHash": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "humanValidated": false
+  },
+  {
+    "chapter": 4,
+    "reviewerA": 10,
+    "reviewerB": 10,
+    "status": "certified",
+    "sourceHash": "6b087b599bc4d799b1c2e3e5d8354b607208168e69936cc2d08b6c082fac230e",
+    "humanValidated": false
+  },
+  {
+    "chapter": 5,
+    "reviewerA": 10,
+    "reviewerB": 10,
+    "status": "certified",
+    "sourceHash": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "humanValidated": false
+  },
+  {
+    "chapter": 6,
+    "reviewerA": 10,
+    "reviewerB": 10,
+    "status": "certified",
+    "sourceHash": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be",
+    "humanValidated": false
+  }
+]

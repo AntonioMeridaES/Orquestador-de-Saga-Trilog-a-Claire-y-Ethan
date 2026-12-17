@@ -1,0 +1,229 @@
+{
+  "bookNumber": 1,
+  "through": 8,
+  "directory": "D:\\Libros\\Orquestador de Saga Trilogía Claire y Ethan\\libros\\libro-1\\capitulos",
+  "checkedAt": "2026-12-16T11:48:18.678Z",
+  "passed": true,
+  "tokensUsed": 0,
+  "apiCalls": 0,
+  "chapters": [
+    {
+      "number": 1,
+      "files": [
+        {
+          "name": "libro-1-capitulo-01-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 19468,
+          "modifiedAt": "2026-12-04T14:02:31.253Z",
+          "sha256": "7269ca89a7e93909fbc14003cf08ab4d4079fe83503e5fa0929e75e6160a7ed8",
+          "words": 2580
+        },
+        {
+          "name": "libro-1-capitulo-01-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 97376,
+          "modifiedAt": "2026-12-04T14:02:31.205Z",
+          "pages": 6,
+          "sha256": "61a51b92b76a573df798d99b68c604523d869321f5db3a280edcb6bb4583f9d6",
+          "words": 2580
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 2,
+      "files": [
+        {
+          "name": "libro-1-capitulo-02-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 18951,
+          "modifiedAt": "2026-12-04T14:02:32.076Z",
+          "sha256": "4d7bcbe625f757516483c348d6350b46c88ac1a66ec8a16d46eac66c0afd363e",
+          "words": 2358
+        },
+        {
+          "name": "libro-1-capitulo-02-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 96587,
+          "modifiedAt": "2026-12-04T14:02:32.058Z",
+          "pages": 5,
+          "sha256": "ae3ec8c92d71ccda3fcc7f6548161bbe25012308e25e7568ed4ccc22d2a2cead",
+          "words": 2358
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 3,
+      "files": [
+        {
+          "name": "libro-1-capitulo-03-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 20138,
+          "modifiedAt": "2026-12-04T14:02:32.263Z",
+          "sha256": "38df86f62c568811186302ed6b5b7f59495ff3753e73e0d7c513228c9f3b8a64",
+          "words": 2731
+        },
+        {
+          "name": "libro-1-capitulo-03-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 98825,
+          "modifiedAt": "2026-12-04T14:02:32.244Z",
+          "pages": 6,
+          "sha256": "50dcb88d73c2e8c9d3bd796b0cbdd16979a7d09f9eb848b91a76a893a355302e",
+          "words": 2731
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 4,
+      "files": [
+        {
+          "name": "libro-1-capitulo-04-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 19069,
+          "modifiedAt": "2026-12-04T14:02:32.381Z",
+          "sha256": "2028fd3f19fc8c9b0d9f147019de4080edd1d284780ba962e1694fe4d6bad491",
+          "words": 2401
+        },
+        {
+          "name": "libro-1-capitulo-04-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 96290,
+          "modifiedAt": "2026-12-04T14:02:32.365Z",
+          "pages": 5,
+          "sha256": "4cc8d2725393192a4df19ac248804f989845dbbf11dabc77607b0b8c14e7c405",
+          "words": 2401
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 5,
+      "files": [
+        {
+          "name": "libro-1-capitulo-05-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 21077,
+          "modifiedAt": "2026-12-04T14:02:32.498Z",
+          "sha256": "99986283295a72ecc4d46ea20dface7bf1d5639482ea2d1c6d247d9e4727457f",
+          "words": 3094
+        },
+        {
+          "name": "libro-1-capitulo-05-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 103206,
+          "modifiedAt": "2026-12-04T14:02:32.482Z",
+          "pages": 7,
+          "sha256": "1cf6e77c0a0fac15c56fa6626fa965a03fbe2235d9a16b1baf9cd0086c62f391",
+          "words": 3094
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 6,
+      "files": [
+        {
+          "name": "libro-1-capitulo-06-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 21146,
+          "modifiedAt": "2026-12-05T15:38:04.502Z",
+          "sha256": "0d5a81b73cad3771b28f8d04efe60eadba3cc3096a65a8b0e42c56045c79167b",
+          "words": 3202
+        },
+        {
+          "name": "libro-1-capitulo-06-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 104128,
+          "modifiedAt": "2026-12-05T15:38:04.105Z",
+          "pages": 7,
+          "sha256": "399e934c40614f5de5eb48022c6c73cda81b845328585e361d221fcd58958400",
+          "words": 3202
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 7,
+      "files": [
+        {
+          "name": "libro-1-capitulo-07-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 18641,
+          "modifiedAt": "2026-12-04T17:30:11.081Z",
+          "sha256": "5b7a8fd3b5986cad056a756a72d79acfc746a737c0a2b9734abbb900fc432999",
+          "words": 2130
+        },
+        {
+          "name": "libro-1-capitulo-07-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 98019,
+          "modifiedAt": "2026-12-04T17:30:10.702Z",
+          "pages": 5,
+          "sha256": "08597d8931ad1c88d92868b10e7fa924c3baeadf6688a1b8a621c0c83bcd717e",
+          "words": 2130
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 8,
+      "files": [
+        {
+          "name": "libro-1-capitulo-08-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 19950,
+          "modifiedAt": "2026-12-05T16:21:12.977Z",
+          "sha256": "6225933f02642d8b28390aa9716bb8bf224356bf7232ed05e0d0aea8eef46d78",
+          "words": 2707
+        },
+        {
+          "name": "libro-1-capitulo-08-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 102578,
+          "modifiedAt": "2026-12-05T16:21:12.619Z",
+          "pages": 6,
+          "sha256": "406f2ee8ad4d120d24452b23668a40dfaa2a507d9007d04225d7aefdcae50ff3",
+          "words": 2707
+        }
+      ],
+      "issues": []
+    }
+  ],
+  "extraDocuments": [],
+  "scope": "Lectura completa y comparación del texto narrativo y cabeceras de los Word (.docx) y PDF locales con el manuscrito actual. No certifica maquetación visual ni calidad literaria. Los enlaces .gdoc no contienen el documento de Google y requieren una exportación local."
+}

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AgentLogPanel } from './components/AgentLogPanel';
+import { FreeQuotaPanel } from './components/FreeQuotaPanel';
+import { GlobalContinuityPanel } from './components/GlobalContinuityPanel';
+import { auditBookDocuments, type DocumentAudit } from './services/documentAudit';
 import { BibleChroniclesView } from './components/BibleChroniclesView';
 import { DriveConfirmModal, type DriveConfirmRequest } from './components/DriveConfirmModal';
 import { ExportAndCloseView } from './components/ExportAndCloseView';
@@ -8,6 +11,11 @@ import { Phase2ProductionView } from './components/Phase2ProductionView';
 import { Phase3AssemblyView } from './components/Phase3AssemblyView';
 import { TopBar, type WorkspaceTab } from './components/TopBar';
 import { BOOK_METADATA, TARGET_LANGUAGES } from './data/defaultBible';
+import { buildChapterContext, isCertified, runChapterPipeline } from './services/chapterPipeline';
+import { EDITORIAL_CONTROL_VERSION, hasCurrentEditorialChecks, isUnusableReview } from './services/editorialControls';
+import { remainingChapterPlan, type FreeQuotaSnapshot } from './services/freeQuota';
+import { applyLiteralReplacements, parseLiteralFeedback, isAlreadyAppliedLiteralFeedback } from './services/literalEdits';
+import { globalContinuityInput, planGlobalContinuity, runGlobalContinuity } from './services/globalContinuity';
 import {
   ApiRequestError,
   RATE_LIMIT_MAX_RETRIES,
@@ -42,6 +50,8 @@ import type {
   BookAssemblyData,
   BookNumber,
   ChapterData,
+  ChapterProductionRun,
+  CriticQAReport,
   DoubleAuditResult,
   LanguageCode,
   ParallelCharacterSeed,
@@ -64,6 +74,7 @@ import {
   countWords,
   exportSagaBackupJson,
   getBookValidationStats,
+  getNextChapterAction,
   loadSagaState,
   mergeParallelSeeds,
   parseImportedBackupJson,
@@ -82,6 +93,8 @@ export default function App() {
     return getBookValidationStats(initial.books[initial.activeBook]).nextUnlockedChapter;
   });
   const [isBusy, setIsBusy] = useState(false);
+  const [documentAudit, setDocumentAudit] = useState<DocumentAudit | null>(null);
+  const [maxChapterRounds, setMaxChapterRounds] = useState<1 | 2>(1);
   const [activeOpLabel, setActiveOpLabel] = useState<string | null>(null);
   const [phase1Progress, setPhase1Progress] = useState<Phase1LiveProgress | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -173,10 +186,10 @@ export default function App() {
         timestamp: new Date().toISOString(),
         model: entry.model || 'gemini-4-hydrogen',
       };
-      setState((prev) => ({
-        ...prev,
-        logs: [full, ...prev.logs].slice(0, 250),
-      }));
+      const next = { ...stateRef.current, logs: [full, ...stateRef.current.logs].slice(0, 250) };
+      stateRef.current = next;
+      saveSagaState(next);
+      setState(next);
       return id;
     },
     []
@@ -184,7 +197,7 @@ export default function App() {
 
   const updateLog = useCallback(
     (id: string, patch: Partial<AgentLogEntry>) => {
-      setState((prev) => {
+      const prev = stateRef.current;
         const existing = prev.logs.find((item) => item.id === id);
         const shouldTrackUsage = Boolean(patch.usage && !existing?.usage);
         const callEur = shouldTrackUsage ? calculateUsageCostEur(patch.usage) : 0;
@@ -201,12 +214,14 @@ export default function App() {
               }
             : prev.budget;
 
-        return {
+        const next = {
           ...prev,
           budget: nextBudget,
           logs: prev.logs.map((item) => (item.id === id ? { ...item, ...patch } : item)),
         };
-      });
+      stateRef.current = next;
+      saveSagaState(next);
+      setState(next);
     },
     [defaultBudgetLimitEur]
   );
@@ -229,7 +244,7 @@ export default function App() {
     setPhase1Progress(null);
   }, []);
 
-  // Subscribe to automatic 429 retry events (5 retries × 65s each, logging exact API error & RPM/TPM vs RPD scope)
+  // Bounded retry countdowns; provider overload (503) is distinct from quota exhaustion (429).
   useEffect(() => {
     setRateLimitListener((ev) => {
       if (!ev) {
@@ -241,7 +256,8 @@ export default function App() {
         return;
       }
 
-      const retryLabel = `Error 429 [${ev.quotaScope}] · Reintento ${ev.attempt}/${ev.maxRetries} en ${ev.remainingSeconds}s (espera ${ev.totalWaitSeconds}s)...`;
+      const code = ev.statusCode || 429;
+      const retryLabel = `${code === 503 ? 'Gemini saturado (503)' : `Error 429 [${ev.quotaScope}]`} · Reintento ${ev.attempt}/${ev.maxRetries} en ${ev.remainingSeconds}s...`;
       if (!activeOpBeforeRetryRef.current) {
         setActiveOpLabel((prev) => {
           activeOpBeforeRetryRef.current = prev;
@@ -255,7 +271,7 @@ export default function App() {
         prev
           ? {
               ...prev,
-              statusMessage: `Error 429 [${ev.quotaScope}] · Reintento automático ${ev.attempt}/${ev.maxRetries} en ${ev.remainingSeconds}s (espera ${ev.totalWaitSeconds}s sin perder el lote actual)...`,
+              statusMessage: retryLabel,
             }
           : prev
       );
@@ -267,15 +283,16 @@ export default function App() {
         appendLog({
           bookNumber: stateRef.current.activeBook,
           agentId: 'AGENT_1',
-          agentName: `Control de Cuota · 429 ${shortScope}`,
+          agentName: code === 503 ? 'Saturación temporal de Gemini · 503' : `Control de Cuota · 429 ${shortScope}`,
+          model: ev.model || (ev.url === '/api/agents/write-chapter' ? 'gemini-4-hydrogen' : 'gemini-3.1-flash-lite'),
           thinkingLevel: 'low',
           status: 'warning',
-          scoreLabel: `429 ${shortScope} · ${ev.attempt}/${ev.maxRetries}`,
-          message: `La API devolvió 429 [${ev.quotaScope}]. Esperando ${ev.totalWaitSeconds}s antes del reintento automático ${ev.attempt}/${ev.maxRetries} sin perder el lote actual.`,
+          scoreLabel: `${code} ${shortScope} · ${ev.attempt}/${ev.maxRetries}`,
+          message: `La API devolvió ${code} [${ev.quotaScope}]. Esperando ${ev.totalWaitSeconds}s antes del reintento automático ${ev.attempt}/${ev.maxRetries} sin perder el progreso.`,
           detail: [
             `Clasificación de cuota: ${ev.quotaScope}`,
             `Endpoint: ${ev.url}`,
-            `Política activa: ${RATE_LIMIT_MAX_RETRIES} reintentos de ${RATE_LIMIT_WAIT_SECONDS}s (pausa entre lotes: ${RPM_COOLDOWN_SECONDS}s)`,
+            `Política activa: hasta ${ev.maxRetries} reintento(s); espera actual ${ev.totalWaitSeconds}s. La cuota diaria detiene sin reintentar.`,
             '',
             'Detalle exacto devuelto por la API:',
             ev.rawApiError,
@@ -343,7 +360,7 @@ export default function App() {
             .filter(Boolean)
             .join('\n')
         : undefined;
-      const scoreLabel = apiErr?.quotaScope
+      const scoreLabel = apiErr?.isUnavailable503 ? '503 · Saturación temporal' : apiErr?.quotaScope
         ? `429 · ${apiErr.quotaScope.split(' ')[0]}`
         : undefined;
 
@@ -441,29 +458,34 @@ export default function App() {
         );
 
         if (comparison.loadCloud) {
+          // Keep the previous browser snapshot recoverable before loading the project.
+          if (JSON.stringify(stateRef.current.books) !== JSON.stringify(cloudState.books) ||
+              stateRef.current.editorNotes !== cloudState.editorNotes) {
+            window.localStorage.setItem('orquestador_recovery_before_project_reload', JSON.stringify(stateRef.current));
+          }
           const activeCloudBook = cloudState.books[cloudState.activeBook];
           const p1 = analyzeBookPhase1Progress(activeCloudBook);
           const val = getBookValidationStats(activeCloudBook);
 
           const reasonText =
             comparison.reason === 'local-empty'
-              ? 'localStorage estaba vacío en este dispositivo'
+              ? 'localStorage estaba vacío en este navegador'
               : comparison.reason === 'cloud-more-progress'
-                ? 'Google Drive contenía progreso más avanzado'
-                : 'la versión en Google Drive era más reciente';
+                ? 'la carpeta del proyecto contenía progreso más avanzado'
+                : 'la versión en la carpeta del proyecto era más reciente';
 
-          const summary = `Sincronizado desde Google Drive (${DRIVE_FOLDER_NAME}/${DRIVE_SYNC_FILENAME}): Libro ${cloudState.activeBook} · Mini-Libro ${p1.savedChapters}/${p1.totalChapters} · Fase 2 validados ${val.validated}/${val.total} (${reasonText}).`;
+          const summary = `Sincronizado desde Carpeta del Proyecto (${DRIVE_FOLDER_NAME}${DRIVE_SYNC_FILENAME}): Libro ${cloudState.activeBook} · Mini-Libro ${p1.savedChapters}/${p1.totalChapters} · Fase 2 validados ${val.validated}/${val.total} (${reasonText}).`;
 
           const syncLog: AgentLogEntry = {
             id: makeLogId(),
             timestamp: new Date().toISOString(),
             bookNumber: cloudState.activeBook,
             agentId: 'AGENT_1',
-            agentName: 'Google Drive · Recuperación Cloud',
+            agentName: 'Sincronización Local · Proyecto',
             model: 'gemini-4-hydrogen',
             thinkingLevel: 'low',
             status: 'success',
-            scoreLabel: 'Drive → Local',
+            scoreLabel: 'Proyecto → Web',
             message: summary,
           };
 
@@ -548,6 +570,10 @@ export default function App() {
     },
     [buildDriveSummaryLines]
   );
+
+  useEffect(() => {
+    void handleConnectGoogleDrive(false);
+  }, [handleConnectGoogleDrive]);
 
   const handleReconnectDrivePermissions = useCallback(async () => {
     setBannerError(null);
@@ -2086,147 +2112,265 @@ export default function App() {
     signal: AbortSignal,
     criticNotes?: string,
     chapterFeedbackOverride?: string,
-    options?: { isEditorRevision?: boolean; editorNotesOverride?: string }
+    options?: { isEditorRevision?: boolean; editorNotesOverride?: string; reviewOnly?: boolean }
   ) => {
-    const bn = stateRef.current.activeBook;
-    const book = stateRef.current.books[bn];
-    const chapter = book.chapters.find((c) => c.number === chapterNumber);
-    if (!chapter) {
-      throw new Error(`No se encontró el Capítulo ${chapterNumber} en el Libro ${bn}.`);
+    const source = stateRef.current;
+    const bn = source.activeBook;
+    const book = source.books[bn];
+    const chapter = book.chapters.find(c => c.number === chapterNumber);
+    if (!chapter) throw new Error(`No se encontró el Capítulo ${chapterNumber}.`);
+    const currentNotes = options?.editorNotesOverride ?? source.editorNotes ?? '';
+    const currentFeedback = chapterFeedbackOverride ?? chapter.chapterFeedback ?? '';
+    const editorNotes = getEffectiveEditorNotes(source, currentNotes);
+    // Chapter corrections stay active after their input box is cleared. Deduplicate verbatim only.
+    const chapterFeedback = [...new Set([
+      ...(source.feedbackHistory || []).filter(f => f.scope === 'chapter' && f.bookNumber === bn &&
+        f.chapterNumber === chapterNumber && f.activeInSaga !== false).map(f => f.text.trim()),
+      currentFeedback.trim(),
+    ].filter(text => Boolean(text) && !isAlreadyAppliedLiteralFeedback(text, chapter.versions.ES?.text || '')))].join('\n\n');
+    let continuityContext = buildChapterContext(book, chapterNumber);
+    if (chapterNumber > 1) {
+      const memoryPlan = await planGlobalContinuity(globalContinuityInput({ ...source, editorNotes: currentNotes }), chapterNumber - 1);
+      const approved = memoryPlan.validCheckpoints.filter(cp => cp.report.passed).at(-1);
+      if (approved) continuityContext = buildChapterContext(book, chapterNumber, { through: approved.through, ledger: approved.report.ledger });
     }
-
-    const effectiveChapterFeedback =
-      chapterFeedbackOverride !== undefined ? chapterFeedbackOverride : chapter.chapterFeedback || '';
-    const effectiveEditorNotes =
-      options?.editorNotesOverride !== undefined
-        ? options.editorNotesOverride
-        : stateRef.current.editorNotes || '';
-    const previousChapterText = chapter.versions.ES?.text || '';
-    const isRevision = Boolean(
-      options?.isEditorRevision ||
-        effectiveChapterFeedback.trim() ||
-        criticNotes?.trim() ||
-        previousChapterText.trim()
-    );
-
-    const priorChronicles = getPriorChronicles(stateRef.current, bn);
-    const priorChaptersSummary = buildPriorChaptersSummary(book, chapterNumber);
-
-    setActiveOpLabel(
-      isRevision
-        ? `Cap. ${chapterNumber} · Agente 3A (low) aplicando tus correcciones...`
-        : `Cap. ${chapterNumber} · Agente 3A (low) redactando capítulo maestro en 1 llamada...`
-    );
-    const logId = appendLog({
-      bookNumber: bn,
-      agentId: 'AGENT_3A',
-      agentName: `Agente 3A · Escritor ES (Cap. ${chapterNumber})`,
-      thinkingLevel: 'low',
-      status: 'running',
-      message: effectiveChapterFeedback.trim() || effectiveEditorNotes.trim()
-        ? `Reescribiendo Cap. ${chapterNumber} en español aplicando las correcciones del editor (1 llamada · thinking low)...`
-        : criticNotes
-          ? `Regenerando Cap. ${chapterNumber} en español aplicando las notas del Agente 4...`
-          : `Redactando ~2.400–2.600 palabras en español en 1 llamada directa (POV exclusivo: ${chapter.pov})...`,
-    });
-
-    const resp = await editorialApi.writeChapterEs(
-      {
-        bible: stateRef.current.bible,
-        chronicles: priorChronicles,
-        sharedUniverseSeeds: [],
-        bookNumber: bn,
-        bookTitle: book.title,
-        priorChaptersSummary,
-        chapter: {
-          number: chapter.number,
-          title: chapter.title,
-          pov: chapter.pov,
-          targetWords: chapter.targetWords,
-          timePlane: chapter.timePlane,
-          outline: chapter.detailedOutline || chapter.miniBookExcerpts?.ES || chapter.synopsis,
-          synopsis: chapter.synopsis,
-          audit2AScore: chapter.outlineAudit?.agent2A.score,
-          audit2BScore: chapter.outlineAudit?.agent2B.score,
-        },
-        criticNotes,
-        editorNotes: getEffectiveEditorNotes(stateRef.current, effectiveEditorNotes),
-        chapterFeedback: effectiveChapterFeedback,
-        previousChapterText: isRevision ? previousChapterText : undefined,
-        isEditorRevision: isRevision,
-      },
-      signal
-    );
-
-    const finishedAt = new Date().toISOString();
-    let updatedHistory = stateRef.current.feedbackHistory;
-    if (effectiveEditorNotes.trim()) {
-      updatedHistory = appendFeedbackRecord(updatedHistory, {
-        scope: 'global',
-        bookNumber: bn,
-        text: effectiveEditorNotes,
-        appliedAt: finishedAt,
-      });
-    }
-    if (effectiveChapterFeedback.trim()) {
-      updatedHistory = appendFeedbackRecord(updatedHistory, {
-        scope: 'chapter',
-        bookNumber: bn,
-        chapterNumber,
-        text: effectiveChapterFeedback,
-        appliedAt: finishedAt,
-      });
-    }
-    const shouldClearGlobalBox = Boolean(
-      isRevision &&
-        effectiveEditorNotes.trim() &&
-        (stateRef.current.editorNotes || '').trim() === effectiveEditorNotes.trim()
-    );
-
-    const nextState: SagaState = {
-      ...stateRef.current,
-      editorNotes: shouldClearGlobalBox ? '' : stateRef.current.editorNotes,
-      feedbackHistory: updatedHistory,
-      books: {
-        ...stateRef.current.books,
-        [bn]: {
-          ...stateRef.current.books[bn],
-          chapters: stateRef.current.books[bn].chapters.map((c) =>
-            c.number === chapterNumber
-              ? {
-                  ...c,
-                  // Clear chapter feedback box once applied and archived in feedbackHistory
-                  chapterFeedback: effectiveChapterFeedback.trim() ? '' : c.chapterFeedback,
-                  humanValidated: false,
-                  versions: {
-                    ...c.versions,
-                    ES: {
-                      text: resp.text,
-                      wordCount: resp.wordCount,
-                      updatedAt: finishedAt,
-                    },
-                  },
-                }
-              : c
-          ),
-        },
-      },
-      lastSavedAt: finishedAt,
+    const chronicles = getPriorChronicles(source, bn);
+    const chapterMeta = {
+      number: chapter.number, title: chapter.title, pov: chapter.pov, targetWords: chapter.targetWords,
+      timePlane: chapter.timePlane,
+      outline: `PLAN ESPECÍFICO PRIORITARIO:\n${chapter.synopsis}\n\nDESARROLLO PREVIO (subordinado al plan específico, canon y directrices actuales; no copiar contradicciones):\n${chapter.detailedOutline || chapter.miniBookExcerpts?.ES || ''}`,
+      synopsis: chapter.synopsis,
     };
-    saveSagaState(nextState);
-    stateRef.current = nextState;
-    setState(nextState);
-    void syncToDriveIfAuthorized(nextState, `Capítulo ${chapterNumber} redactado en ES`);
-
-    updateLog(logId, {
-      status: 'success',
-      model: resp.usage?.model,
-      usage: resp.usage,
-      scoreLabel: `${resp.wordCount} pal. · En revisión`,
-      message: isRevision
-        ? `Capítulo ${chapterNumber} corregido (${resp.wordCount} palabras) aplicando tu feedback. Detenido para nueva revisión del editor.`
-        : `Capítulo ${chapterNumber} redactado en 1 llamada (${resp.wordCount} palabras). Detenido para revisión y validación del editor.`,
+    // Interpret only the CURRENT chapter request, never replay historical replacement commands.
+    const literalEdits = !options?.reviewOnly && !criticNotes?.trim() && chapter.versions.ES?.text
+      ? parseLiteralFeedback(currentFeedback) : null;
+    const mode = options?.reviewOnly ? 'review' : literalEdits ? 'literal' : 'generation';
+    const keyData = JSON.stringify({ editorialControlVersion: EDITORIAL_CONTROL_VERSION, bible: source.bible, chronicles, chapterMeta,
+      continuityContext, editorNotes, chapterFeedback, criticNotes: criticNotes || '', reviewOnly: Boolean(options?.reviewOnly),
+      ...(literalEdits ? { mode, literalEdits } : {}) });
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(keyData));
+    const contextKey = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+    const previous = chapter.productionRun;
+    const resume = previous && (['interrupted', 'running'].includes(previous.status) ||
+      (previous.status === 'pending' && !previous.error)) &&
+      previous.contextKey === contextKey && previous.text === (chapter.versions.ES?.text || '');
+    const now = new Date().toISOString();
+    const initial: ChapterProductionRun = resume ? previous : {
+      id: makeLogId(), contextKey, startedAt: now, status: 'running', round: 1,
+      text: chapter.versions.ES?.text || '', calls: options?.reviewOnly ? [{ step: 'write', round: 1 }] : [],
+      previousVersion: chapter.versions.ES ? structuredClone(chapter.versions.ES) : undefined,
+      mode,
+    };
+    if (!resume && literalEdits) {
+      const patch = applyLiteralReplacements(initial.text, literalEdits);
+      if (!patch.applied) throw new Error('Las sustituciones no cambian el texto. No se han consumido llamadas; usa «Revisar 2A + 2B» si quieres auditar el borrador actual.');
+      initial.text = patch.text;
+      initial.literalEdits = literalEdits;
+      initial.literalCheck = { applied: patch.applied, alreadyApplied: patch.alreadyApplied, verified: true };
+      initial.calls = [{ step: 'local-edit', round: 1 }];
+    }
+    const plan = remainingChapterPlan(initial, options?.reviewOnly ? 1 : maxChapterRounds);
+    const quotaCheckResponse = await fetch('/api/quota/check', { method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan }), signal });
+    const quotaCheck = await quotaCheckResponse.json();
+    if (!quotaCheckResponse.ok) throw new Error(quotaCheck.error || 'No se puede comprobar la cuota antes de generar.');
+    if (!quotaCheck.allowed) throw new Error(`No hay cuota diaria local para completar esta operación. ${quotaCheck.shortages.join(' ')} El borrador sigue intacto.`);
+    if (!resume && initial.mode === 'literal') {
+      appendLog({ bookNumber: bn, agentId: 'AGENT_3A', agentName: `Corrección literal local · Cap. ${chapterNumber}`,
+        model: 'local', thinkingLevel: 'minimal', status: 'success',
+        message: `${initial.literalCheck!.applied} sustitución(es) exacta(s). Resto del capítulo intacto. 0 tokens de escritura; pendiente de los revisores 2A y 2B.`,
+        detail: JSON.stringify(initial.literalEdits, null, 2) });
+    }
+    const save = async (run: ChapterProductionRun) => {
+      const current = stateRef.current;
+      const reports = [run.reviewerA, run.reviewerB];
+      const complete = reports.every(Boolean);
+      const qaReport: CriticQAReport | undefined = complete ? {
+        score: Math.min(run.reviewerA!.score, run.reviewerB!.score),
+        diagnosis: `2A: ${run.reviewerA!.diagnosis}\n2B: ${run.reviewerB!.diagnosis}`,
+        strengths: [],
+        issues: reports.flatMap(r => r?.corrections || []),
+        revisionNotes: reports.flatMap(r => r?.corrections || []).join('\n'),
+        auditedAt: new Date().toISOString(),
+      } : undefined;
+      const written = run.calls.some(c => c.step === 'write' || c.step === 'local-edit') && Boolean(run.text.trim());
+      const next: SagaState = {
+        ...current,
+        books: { ...current.books, [bn]: {
+          ...current.books[bn], chapters: current.books[bn].chapters.map(c => c.number !== chapterNumber ? c : {
+            ...c, productionRun: run,
+            ...(written ? {
+              humanValidated: false, humanValidatedAt: undefined,
+              versions: { ...c.versions, ES: { text: run.text, wordCount: countWords(run.text),
+                updatedAt: new Date().toISOString(), qaReport,
+                continuitySummary: isCertified(run.reviewerA) ? run.continuitySummary : undefined } },
+            } : {}),
+          }),
+        } }, lastSavedAt: new Date().toISOString(),
+      };
+      stateRef.current = next;
+      saveSagaState(next);
+      setState(next);
+      // Sequential durable checkpoints; a quota error never discards a completed writer/reviewer.
+      await uploadCloudBackupFile('local-sync-token', next);
+    };
+    const result = await runChapterPipeline(initial, {
+      signal, save, maxRounds: options?.reviewOnly ? 1 : Math.max(initial.round, maxChapterRounds) as 1 | 2,
+      beforeCall: async step => {
+        const response = await fetch('/api/quota', { signal });
+        if (!response.ok) throw new Error('No se puede comprobar la cuota antes de la siguiente llamada.');
+        const quota = await response.json() as FreeQuotaSnapshot;
+        const model = quota.models.find(m => m.model === (step === 'write' ? 'gemini-4-hydrogen' : 'gemini-3.1-flash-lite'))!;
+        if (!model.remainingToday) throw new Error(`Cuota diaria local agotada para ${model.label}. Se conserva el progreso.`);
+        const wait = Math.max(0, Math.ceil((Date.parse(model.nextRequestAt) - Date.now()) / 1000));
+        await waitSecondsAbortable(wait, signal, remaining => {
+          setActiveOpLabel(`Cap. ${chapterNumber} · Pausa ${model.label}: ${remaining}s según cuota por minuto...`);
+        });
+      },
+      write: async (text, corrections, round) => {
+        signal.throwIfAborted();
+        setActiveOpLabel(`Cap. ${chapterNumber} · ${round === 1 ? 'Escritura' : 'Corrección conjunta 2A/2B'}...`);
+        const logId = appendLog({ bookNumber: bn, agentId: 'AGENT_3A',
+          agentName: `Escritor ES · Cap. ${chapterNumber}`, thinkingLevel: 'low', status: 'running',
+          iteration: round, message: round === 1 ? 'Escritura con contexto acotado y feedback guardado.' : 'Una corrección conjunta sobre el borrador existente.' });
+        try {
+          const response = await editorialApi.writeChapterEs({ bible: source.bible, chronicles,
+            sharedUniverseSeeds: [], bookNumber: bn, bookTitle: book.title, priorChaptersSummary: '',
+            continuityContext, chapter: chapterMeta, previousChapterText: text || undefined,
+            isEditorRevision: Boolean(text), editorNotes, chapterFeedback,
+            criticNotes: [criticNotes, corrections].filter(Boolean).join('\n'),
+          }, signal);
+          updateLog(logId, { status: response.text.trim() ? 'success' : 'warning',
+            model: response.usage?.model, usage: response.usage,
+            message: `${response.writerFallback ? `${response.writerFallback} ` : ''}Borrador recibido: ${response.wordCount} palabras. Pendiente de doble revisión.` });
+          return response;
+        } catch (error) {
+          updateLog(logId, { status: 'error', message: error instanceof Error ? error.message : 'Escritura interrumpida.' });
+          throw error;
+        }
+      },
+      review: async (reviewer, text, round) => {
+        signal.throwIfAborted();
+        setActiveOpLabel(`Cap. ${chapterNumber} · Revisor ${reviewer} · vuelta ${round}...`);
+        const logId = appendLog({ bookNumber: bn, agentId: reviewer === '2A' ? 'AGENT_2A' : 'AGENT_2B',
+          agentName: `Revisor ${reviewer} · Cap. ${chapterNumber}`, thinkingLevel: 'low',
+          model: 'gemini-3.1-flash-lite', status: 'running', iteration: round,
+          message: reviewer === '2A' ? 'Revisando continuidad, fechas, POV y ética.' : 'Revisando voz, diálogos, ritmo y calidad literaria de forma independiente.' });
+        try {
+          const response = await editorialApi.reviewManuscript({ bible: source.bible, chronicles,
+            bookNumber: bn, bookTitle: book.title, chapterNumber, chapterTitle: chapter.title,
+            pov: chapter.pov, reviewer, chapterText: text, continuityContext, editorNotes, chapterFeedback,
+            literalVerification: initial.mode === 'literal' ? {
+              originalText: initial.previousVersion!.text, replacements: initial.literalEdits!,
+            } : undefined }, signal);
+          updateLog(logId, { status: isCertified(response.report) ? 'success' : 'warning',
+            model: response.usage?.model, usage: response.usage, scoreLabel: isUnusableReview(response.report) ? `${reviewer}: sin dictamen válido` : `${reviewer}: ${response.report.score}/10`,
+            message: response.report.diagnosis, detail: response.report.corrections.join('\n') });
+          return response;
+        } catch (error) {
+          updateLog(logId, { status: 'error', message: error instanceof Error ? error.message : 'Revisión interrumpida.' });
+          throw error;
+        }
+      },
     });
+    const finishedAt = new Date().toISOString();
+    // Archive as applied only after a writer actually returned a manuscript.
+    const wrote = !options?.reviewOnly && !result.error && result.calls.some(c => c.step === 'write' || c.step === 'local-edit');
+    if (wrote) {
+      const current = stateRef.current;
+      let history = current.feedbackHistory;
+      if (currentNotes.trim()) history = appendFeedbackRecord(history, { scope: 'global', bookNumber: bn,
+        text: currentNotes, appliedAt: finishedAt });
+      if (currentFeedback.trim()) history = appendFeedbackRecord(history, { scope: 'chapter', bookNumber: bn,
+        chapterNumber, text: currentFeedback, appliedAt: finishedAt });
+      const next = { ...current, feedbackHistory: history,
+        books: { ...current.books, [bn]: { ...current.books[bn],
+          chapters: current.books[bn].chapters.map(c => c.number === chapterNumber &&
+            c.chapterFeedback?.trim() === currentFeedback.trim() ? { ...c, chapterFeedback: '' } : c) } } };
+      stateRef.current = next; saveSagaState(next); setState(next);
+      await uploadCloudBackupFile('local-sync-token', next);
+    }
+    const totalTokens = result.calls.reduce((sum, c) => sum + (c.usage?.totalTokens || 0), 0);
+    const estimatedCost = result.calls.reduce((sum, c) => sum + calculateUsageCostEur(c.usage), 0);
+    appendLog({ bookNumber: bn, agentId: 'AGENT_3A', agentName: `Resultado · Cap. ${chapterNumber}`,
+      thinkingLevel: 'low', status: result.status === 'certified' ? 'success' : 'warning',
+      message: result.status === 'certified'
+        ? 'Dos revisores 10/10. Pendiente de vuestra lectura y validación.'
+        : 'Guardado pendiente: no ha obtenido dos dictámenes 10/10. No se generarán más vueltas automáticamente.',
+      detail: `${result.calls.filter(c => c.usage).length} llamadas medidas · ${totalTokens} tokens · equivalente a tarifa de pago: ${estimatedCost.toFixed(5)} € (no es facturación).`,
+    });
+  };
+
+  const handleAuditDocuments = async (through: number) => {
+    const signal = beginOperation(`Leyendo Word y PDF de los capítulos 1–${through}...`);
+    setDocumentAudit(null);
+    try {
+      const report = await auditBookDocuments(stateRef.current.books[stateRef.current.activeBook], through, signal);
+      setDocumentAudit(report);
+      setImportNotice(`Word/PDF 1–${through}: ${report.passed ? 'texto y cabeceras coinciden' : 'faltan archivos o hay diferencias; consulta el detalle'}. 0 llamadas a Gemini.`);
+      document.getElementById('revision-documentos')?.scrollIntoView({ behavior: 'smooth' });
+    } catch (error) { handleError(error, 'AGENT_2A', 'Lectura de Word/PDF', 'low'); }
+    finally { endOperation(); }
+  };
+
+  const handleReviewGlobalContinuity = async (through: number) => {
+    const signal = beginOperation(`Revisando continuidad global de los capítulos 1–${through}...`);
+    const bn = stateRef.current.activeBook;
+    try {
+      setDocumentAudit(null);
+      const snapshot = stateRef.current;
+      const book = snapshot.books[bn];
+      const audit = await auditBookDocuments(book, through, signal);
+      setDocumentAudit(audit);
+      document.getElementById('revision-documentos')?.scrollIntoView({ behavior: 'smooth' });
+      if (!audit.passed) throw new Error('No se ha llamado a Gemini: faltan Word/PDF o difieren del manuscrito actual. Consulta el informe de archivos.');
+      const input = globalContinuityInput(snapshot);
+      const plan = await planGlobalContinuity(input, through);
+      if (!plan.cached) {
+        const check = await fetch('/api/quota/check', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan: { 'gemini-3.1-flash-lite': plan.batches.length } }), signal });
+        const quota = await check.json();
+        if (!check.ok || !quota.allowed) throw new Error(quota.error || quota.shortages?.join(' ') || 'No hay cuota para la revisión global.');
+      }
+      const result = await runGlobalContinuity(input, plan, {
+        signal,
+        review: async request => {
+          setActiveOpLabel(`Continuidad global · Capítulos ${request.from}–${request.through} · Flash-Lite...`);
+          const logId = appendLog({ bookNumber: bn, agentId: 'AGENT_2A', agentName: `Continuidad global · Caps. ${request.from}–${request.through}`,
+            model: 'gemini-3.1-flash-lite', thinkingLevel: 'low', status: 'running',
+            message: 'Comprobando cronología, nombres, relaciones, causalidad y rumbo de la escaleta. Los capítulos anteriores se representan por la memoria revisada.' });
+          try {
+            const response = await editorialApi.reviewGlobalContinuity({ ...request, documentSource: {
+              chapters: book.chapters.filter(c => c.number <= request.through).map(c => ({
+                number: c.number, title: c.title, pov: c.pov, text: c.versions.ES?.text || '',
+              })),
+            } }, signal);
+            updateLog(logId, { usage: response.usage, model: response.usage?.model || 'gemini-3.1-flash-lite',
+              status: response.valid && response.report?.passed ? 'success' : 'warning',
+              message: response.report?.diagnosis || response.error || 'Informe incompleto.',
+              scoreLabel: response.report ? `Global: ${response.report.score}/10` : 'Sin certificar',
+              detail: response.report?.issues.map(i => `Cap. ${i.chapters.join(', ')}: ${i.message}\nPropuesta: ${i.correction}`).join('\n\n') });
+            if (!response.valid || !response.report) throw new Error(response.error || 'El informe global no es válido.');
+            return { report: response.report, usage: response.usage };
+          } catch (error) {
+            updateLog(logId, { status: 'error', message: error instanceof Error ? error.message : 'Revisión global interrumpida.' });
+            throw error;
+          }
+        },
+        save: async checkpoints => {
+          const current = stateRef.current;
+          const next: SagaState = { ...current, books: { ...current.books, [bn]: {
+            ...current.books[bn], globalContinuityCheckpoints: checkpoints,
+          } }, lastSavedAt: new Date().toISOString() };
+          stateRef.current = next; saveSagaState(next); setState(next);
+          await uploadCloudBackupFile('local-sync-token', next);
+        },
+      });
+      setImportNotice(result.cached
+        ? `Informe global 1–${result.checkpoint.through} recuperado sin cambios: 0 llamadas y 0 tokens nuevos. Nota ${result.checkpoint.report.score}/10.`
+        : `Revisión global 1–${result.checkpoint.through} guardada: ${result.calls} llamada(s) de Flash-Lite. Nota ${result.checkpoint.report.score}/10. Los textos no se han modificado.`);
+    } catch (error) { handleError(error, 'AGENT_2A', 'Continuidad global', 'low'); }
+    finally { endOperation(); }
   };
 
   const handleDraftChapterEs = async (chapterNumber: number, criticNotes?: string) => {
@@ -2276,7 +2420,7 @@ export default function App() {
     }
 
     const signal = beginOperation(
-      `Capítulo ${chapterNumber} · Redacción directa ES en 1 llamada (se detendrá para tu validación)`
+      `Capítulo ${chapterNumber} · Escritura y doble revisión (máximo ${maxChapterRounds} vuelta(s))`
     );
     try {
       const currentChapter = stateRef.current.books[bn].chapters.find(
@@ -2284,8 +2428,7 @@ export default function App() {
       );
       if (!currentChapter) return;
 
-      // Ultra-economic Phase 2: draft Chapter N directly in 1 single API call using the approved
-      // Phase 1 Mini-Libro excerpt + Escaleta + Bible + closing of Chapter N-1 + Editor Directives.
+      // One chapter at a time; each completed writer/reviewer is checkpointed independently.
       await draftChapterEsCore(chapterNumber, signal, undefined, chapterFeedbackOverride, {
         editorNotesOverride,
       });
@@ -2315,7 +2458,6 @@ export default function App() {
         scope: 'global',
         bookNumber: bn,
         text: effectiveNotes,
-        appliedAt: now,
       });
     }
     if (chapterFeedback.trim()) {
@@ -2324,7 +2466,6 @@ export default function App() {
         bookNumber: bn,
         chapterNumber,
         text: chapterFeedback,
-        appliedAt: now,
       });
     }
     const preSavedState: SagaState = {
@@ -2369,7 +2510,7 @@ export default function App() {
   };
 
   // Validate Chapter N, save to localStorage + Drive, and advance to Chapter N+1.
-  // When autoGenerateNext is true, immediately drafts Chapter N+1; when false, simply unlocks/opens N+1 without spending tokens.
+  // Existing drafts always open with zero API calls; autoGenerateNext only fills an empty chapter.
   const handleValidateChapterAndNext = async (
     chapterNumber: number,
     autoGenerateNext = true
@@ -2381,6 +2522,14 @@ export default function App() {
       setBannerError(
         `Debes redactar el Capítulo ${chapterNumber} en español antes de poder validarlo.`
       );
+      return;
+    }
+
+    if (!chapter.humanValidated && (chapter.productionRun?.status !== 'certified' ||
+        !hasCurrentEditorialChecks(chapter.productionRun.reviewerA) || !hasCurrentEditorialChecks(chapter.productionRun.reviewerB) ||
+        !isCertified(chapter.productionRun.reviewerA) || !isCertified(chapter.productionRun.reviewerB) ||
+        chapter.productionRun.text !== chapter.versions.ES.text)) {
+      setBannerError('Antes de validar, el texto actual debe obtener 10/10 de los revisores 2A y 2B. Usa «Revisar 2A + 2B» para auditar el borrador guardado.');
       return;
     }
 
@@ -2408,6 +2557,7 @@ export default function App() {
 
     const totalChapters = validatedState.books[bn].chapters.length;
     const updatedStats = getBookValidationStats(validatedState.books[bn]);
+    const nextAction = getNextChapterAction(validatedState.books[bn], chapterNumber, autoGenerateNext);
 
     appendLog({
       bookNumber: bn,
@@ -2418,9 +2568,9 @@ export default function App() {
       scoreLabel: `${updatedStats.validated}/${totalChapters} validados`,
       message: updatedStats.allValidated
         ? `Capítulo final ${chapterNumber}/${totalChapters} validado. ¡Fase 3 · Ensamblaje Final desbloqueada!`
-        : autoGenerateNext
+        : nextAction === 'generate'
           ? `Capítulo ${chapterNumber}/${totalChapters} validado y guardado. Avanzando y redactando Capítulo ${chapterNumber + 1}...`
-          : `Capítulo ${chapterNumber}/${totalChapters} validado y guardado. Pasando al Capítulo ${chapterNumber + 1} sin generar (0 €).`,
+          : `Capítulo ${chapterNumber}/${totalChapters} validado y guardado. Abriendo el Capítulo ${chapterNumber + 1} sin generar ni reescribir (0 tokens).`,
     });
 
     if (updatedStats.allValidated || chapterNumber >= totalChapters) {
@@ -2433,7 +2583,7 @@ export default function App() {
 
     const nextChapterNumber = chapterNumber + 1;
     setPhase2ChapterNum(nextChapterNumber);
-    if (autoGenerateNext) {
+    if (nextAction === 'generate') {
       await handleProduceSingleChapter(nextChapterNumber);
     }
   };
@@ -2598,6 +2748,10 @@ export default function App() {
     );
 
     try {
+      if (lang === 'ES') {
+        await draftChapterEsCore(chapterNumber, signal, undefined, undefined, { reviewOnly: true });
+        return;
+      }
       const priorChronicles = getPriorChronicles(stateRef.current, bn);
       const logId = appendLog({
         bookNumber: bn,
@@ -2621,7 +2775,7 @@ export default function App() {
           chapterTitle: version.translatedTitle || chapter.title,
           pov: chapter.pov,
           chapterText: version.text,
-          sourceEsText: lang !== 'ES' ? chapter.versions.ES?.text : undefined,
+          sourceEsText: chapter.versions.ES?.text,
           editorNotes: getEffectiveEditorNotes(stateRef.current),
         },
         signal
@@ -2684,6 +2838,7 @@ export default function App() {
             c.number === chapterNumber && c.versions[lang]
               ? {
                   ...c,
+                  ...(lang === 'ES' ? { productionRun: undefined, humanValidated: false, humanValidatedAt: undefined } : {}),
                   versions: {
                     ...c.versions,
                     [lang]: {
@@ -2691,6 +2846,8 @@ export default function App() {
                       text: newText,
                       wordCount: countWords(newText),
                       updatedAt: new Date().toISOString(),
+                      qaReport: undefined,
+                      continuitySummary: undefined,
                     },
                   },
                 }
@@ -2937,6 +3094,7 @@ export default function App() {
       {/* Main Editorial Studio Grid: Workbench + Right Live Agent Console */}
       <div className="flex-1 flex flex-col xl:flex-row max-w-[1680px] w-full mx-auto">
         <main className="flex-1 min-w-0 px-6 py-7">
+          <FreeQuotaPanel isBusy={isBusy} />
           {importNotice && (
             <div
               role="status"
@@ -3028,6 +3186,9 @@ export default function App() {
           )}
 
           {activeTab === 'phase2' && (
+            <>
+            <GlobalContinuityPanel state={state} isBusy={isBusy} onReview={handleReviewGlobalContinuity}
+              onAuditDocuments={handleAuditDocuments} documentAudit={documentAudit} />
             <Phase2ProductionView
               book={currentBook}
               isBusy={isBusy}
@@ -3038,6 +3199,8 @@ export default function App() {
               remainingEur={budgetSummary.remainingEur}
               apiKeyReady={apiKeyReady}
               selectedChapterNumber={phase2ChapterNum}
+              maxChapterRounds={maxChapterRounds}
+              onChangeMaxChapterRounds={setMaxChapterRounds}
               onSelectChapterNumber={setPhase2ChapterNum}
               onGoToPhase1={() => setActiveTab('phase1')}
               onGoToPhase3={() => setActiveTab('phase3')}
@@ -3053,8 +3216,10 @@ export default function App() {
               onTranscreateChapter={handleTranscreateChapter}
               onTranscreateChapterAll5={handleTranscreateChapterAll5}
               onRunCriticQA={handleRunCriticQA}
+              onReviewGlobalDocuments={handleReviewGlobalContinuity}
               onUpdateChapterText={handleUpdateChapterText}
             />
+            </>
           )}
 
           {activeTab === 'phase3' && (

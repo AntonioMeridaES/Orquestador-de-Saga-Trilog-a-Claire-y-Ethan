@@ -1,0 +1,50 @@
+{
+  "backup": "D:\\Libros\\Orquestador de Saga Trilogía Claire y Ethan\\data\\recovery\\controles-editoriales-2026-12-05T16-30-01-696Z",
+  "obsoleteRulesDisabled": [
+    "fb-mwqsl6um-ijas"
+  ],
+  "savedRevision": "f9c7ccfcc406cc454638ecfe153a04878925bf9e7674503f76cbcc65f3d36f7e",
+  "staleSaveRejected": 409,
+  "legacySaveRejected": 409,
+  "chaptersAndApprovalsUnchanged": true,
+  "localIssuesDetected": [
+    "Apellido redundante en narración cercana: «Ethan Reed». Usa el nombre de pila salvo un contexto formal acreditado.",
+    "La presentación de Mark contradice el canon explícito de 2007 (Ethan 22; hace 17 años). Contrasta todas las referencias del flashback, sin alterar otros recuerdos universitarios."
+  ],
+  "geminiCalls": 0,
+  "documents": [
+    {
+      "number": 1,
+      "issues": []
+    },
+    {
+      "number": 2,
+      "issues": []
+    },
+    {
+      "number": 3,
+      "issues": []
+    },
+    {
+      "number": 4,
+      "issues": []
+    },
+    {
+      "number": 5,
+      "issues": []
+    },
+    {
+      "number": 6,
+      "issues": []
+    },
+    {
+      "number": 7,
+      "issues": []
+    },
+    {
+      "number": 8,
+      "issues": []
+    }
+  ],
+  "stateHash": "f9c7ccfcc406cc454638ecfe153a04878925bf9e7674503f76cbcc65f3d36f7e"
+}

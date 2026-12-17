@@ -1,0 +1,26 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "El texto mantiene una coherencia impecable con la voz introspectiva y melancólica de Ethan. La transición entre la rutina cotidiana de las lámparas y la irrupción del recuerdo universitario está ejecutada con precisión, respetando la regla de los 19 años de distancia (2005-2024) sin errores de continuidad. Es notable la sutileza con la que se construye el conflicto: el distanciamiento emocional con Hannah no se fuerza a través de diálogos artificiales, sino mediante el vacío detectado en lo banal, cumpliendo con la premisa de la Biblia argumental. No hay errores de POV ni saltos temporales ilógicos. El ritmo narrativo es el adecuado para este tipo de narrativa contemporánea adulta.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T13:57:02.101Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 8952,
+    "outputTokens": 170,
+    "thoughtsTokens": 1459,
+    "cachedTokens": 0,
+    "totalTokens": 10581
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

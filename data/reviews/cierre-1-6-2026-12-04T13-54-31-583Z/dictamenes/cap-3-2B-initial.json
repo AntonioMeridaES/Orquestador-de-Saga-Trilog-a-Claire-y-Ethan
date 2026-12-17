@@ -1,0 +1,30 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "El capítulo presenta una ejecución sólida, con una voz para Claire bien definida y una dinámica con Zoe que respeta el tono agridulce establecido. El ritmo es ágil y la ambientación en el South End cumple con la biblia argumental. La semilla de la cafetería está correctamente integrada, aunque la introspección sobre el divorcio se siente ligeramente expositiva, restándole parte de la sutileza que se requiere en la narrativa madura.",
+    "corrections": [
+      "Revisar el párrafo de introspección tras salir del despacho de Caleb. Es preferible que la dinámica de defensa a través del sarcasmo se muestre en lugar de explicarse directamente como un 'idioma oficial' post-divorcio; confía en la inteligencia del lector.",
+      "Asegurar que la descripción del farolillo dorado en la cafetería no resulte un elemento demasiado deliberado; permítele a Claire sentir ese refugio como un impulso instintivo ante su caótica jornada, vinculándolo a su necesidad de silencio más que a una observación estética externa.",
+      "Mantener la coherencia terminológica con el 'Faro' (nombre de la cafetería) si este será el lugar recurrente en los próximos capítulos, evitando discrepancias espaciales en la continuidad del South End."
+    ],
+    "auditedAt": "2026-12-04T09:49:23.074Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9571,
+    "outputTokens": 294,
+    "thoughtsTokens": 1643,
+    "cachedTokens": 0,
+    "totalTokens": 11508
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "263a76baebb872892d3bef6adb017bbb714e640ab952097697ba45488b88a655",
+    "3": "50cf98eed2b2d707519a937f711dc42f8bcc2b7b7fc27498ed7db285e165da4c",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "0860dd3dff6fea6b46ecc44bd2d8ee2c42aeccc7a1f24ff5bc2691fbabc6ca9e",
+    "6": "3ac734302f2e761278f3298a568974bc77010553b271ea8b23d3c9858a257fb9"
+  }
+}

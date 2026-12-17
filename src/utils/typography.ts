@@ -10,6 +10,12 @@ export interface FormattedTextRun {
   italics?: boolean;
 }
 
+/** A scene cut is plain text, never an image or a font-specific ornament. */
+export const SCENE_BREAK_TEXT = '* * *';
+export function isSceneBreak(line: string): boolean {
+  return /^\s*(?:\*\s*){3,}$/.test(line);
+}
+
 /**
  * Normalizes raw manuscript text so Spanish angular quotes (« ») and dialogue em-dashes (—)
  * are always genuine Unicode glyphs instead of ASCII approximations (<< >>, --, or dialogue -).
@@ -27,13 +33,13 @@ export function normalizeEditorialTypography(
     .replace(/\u00A0/g, ' ');
 
   if (stripMarkdown) {
-    text = text
+    text = text.split('\n').map(line => isSceneBreak(line) ? SCENE_BREAK_TEXT : line
       .replace(/^#{1,6}\s+/gm, '')
       .replace(/\*\*(.*?)\*\*/g, '$1')
       .replace(/__(.*?)__/g, '$1')
       .replace(/\*(.*?)\*/g, '$1')
       .replace(/_(.*?)_/g, '$1')
-      .replace(/`(.*?)`/g, '$1');
+      .replace(/`(.*?)`/g, '$1')).join('\n');
   }
 
   // 1. Upgrade ASCII << and >> to genuine Latin/Spanish guillemets (« »)
@@ -53,7 +59,8 @@ export function normalizeEditorialTypography(
       .map((line) => {
         const trimmed = line.trim();
         if (!trimmed) return '';
-        // Skip standalone horizontal rules like "---" or "***"
+        if (isSceneBreak(trimmed)) return SCENE_BREAK_TEXT;
+        // Skip decorative horizontal rules, preserving meaningful scene cuts above.
         if (/^[-*_]{3,}$/.test(trimmed)) return '';
 
         // Dialogue opening with "-" or "–" followed by letter, inverted punctuation, or quote
@@ -97,6 +104,7 @@ export function stripLeadingChapterHeading(raw: string): string {
  * into structured runs while applying Spanish Unicode typography normalization.
  */
 export function parseInlineFormattedRuns(rawParagraph: string): FormattedTextRun[] {
+  if (isSceneBreak(rawParagraph)) return [{ text: SCENE_BREAK_TEXT }];
   const normalized = normalizeEditorialTypography(rawParagraph, {
     stripMarkdown: false,
     normalizeDialogueDashes: true,

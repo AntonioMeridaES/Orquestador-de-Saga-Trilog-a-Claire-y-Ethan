@@ -1,0 +1,27 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo ejecuta de forma impecable el estado emocional de Ethan, logrando transmitir la sensación de vacío cotidiano sin recurrir a la villanización de Hannah, cumpliendo con el objetivo de presentar una ruptura natural y progresiva. El uso de la memoria como detonante ante el clima de Boston es orgánico y el ritmo se mantiene fiel a la voz introspectiva y analítica del personaje. No se observan errores de continuidad ni saltos de punto de vista, respetando estrictamente las pautas de ambientación y tono establecidas.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T13:55:59.319Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 8985,
+    "outputTokens": 301,
+    "thoughtsTokens": 1375,
+    "cachedTokens": 0,
+    "totalTokens": 10661
+  },
+  "continuitySummary": "POV: Ethan (39). Localización: Boston (tienda de iluminación en Boylston St, inspección técnica en Back Bay, retorno a pie al South End). Tiempo: Otoño 2024. Ethan acompaña a Hannah a comprar lámparas para su apartamento; siente una desconexión emocional ante la vida doméstica compartida. La lluvia provoca una regresión a un recuerdo de 2005 (hace 19 años) en la biblioteca universitaria junto a Claire. Tras el recuerdo, Ethan inspecciona una fachada en Back Bay, interactúa brevemente con una vecina (Priya Nair) y decide caminar hasta su hogar en el South End para reflexionar. El capítulo termina con Ethan regresando al apartamento, donde Hannah ha preparado la cena.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "29313d2840c2af4cb5d415e6e3371a927b9978210ebd8115813bc22fddfc114e",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

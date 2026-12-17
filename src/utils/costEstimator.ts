@@ -38,7 +38,8 @@ export function getModelPricing(model?: string): ModelPricingEurPerMillion {
 }
 
 /**
- * Computes exact real cost in EUR from a Gemini `usageMetadata` payload.
+ * Paid-rate equivalent from measured tokens, using a fixed EUR conversion.
+ * This is not a bill: free-tier usage may have no monetary charge.
  */
 export function calculateUsageCostEur(usage?: TokenUsageStats | null): number {
   if (!usage) return 0;
@@ -175,12 +176,14 @@ export function estimateActionCostEur(
   const unifiedAuditFinal = callCostEur('gemini-3.1-flash-lite', basePrefixTokens + 7500, 1500, 0);
   const transcreateMiniBatch = callCostEur('gemini-3.1-flash-lite', basePrefixTokens + 3400, 3200, 0.3);
 
-  const singleChapterDraft = callCostEur('gemini-4-hydrogen', basePrefixTokens + 2200, 4200, 0.25);
-  const singleChapterFeedback = callCostEur('gemini-4-hydrogen', basePrefixTokens + 5600, 4200, 0.2);
+  // No assumed cache hits. Allow for the bounded continuity context and full manuscript reviews.
+  const singleChapterDraft = callCostEur('gemini-4-hydrogen', basePrefixTokens + 6000, 6000, 0);
+  const singleChapterFeedback = callCostEur('gemini-4-hydrogen', basePrefixTokens + 11000, 6000, 0);
   const singleChapterOutline = callCostEur('gemini-4-hydrogen', basePrefixTokens + 1400, 2200, 0.2);
   const singleChapterAudit = callCostEur('gemini-3.1-flash-lite', basePrefixTokens + 2200, 1100, 0);
   const singleChapterTranscreate = callCostEur('gemini-3.1-flash-lite', basePrefixTokens + 3600, 3400, 0.2);
   const singleChapterQA = callCostEur('gemini-3.1-flash-lite', basePrefixTokens + 3800, 1100, 0);
+  const manuscriptReview = callCostEur('gemini-3.1-flash-lite', basePrefixTokens + 11000, 2000, 0);
 
   switch (action) {
     case 'phase1-full':
@@ -202,13 +205,13 @@ export function estimateActionCostEur(
       return transcreateMiniBatch * totalBatches * 5;
 
     case 'phase2-draft-chapter':
-      return singleChapterDraft;
+      return singleChapterDraft + manuscriptReview * 2;
 
     case 'phase2-audit-outline':
       return singleChapterOutline + singleChapterAudit;
 
     case 'phase2-regenerate-feedback':
-      return singleChapterFeedback;
+      return singleChapterFeedback + manuscriptReview * 2;
 
     case 'phase2-transcreate-one':
       return singleChapterTranscreate;

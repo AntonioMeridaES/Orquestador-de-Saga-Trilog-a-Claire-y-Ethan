@@ -1,0 +1,28 @@
+{
+  "valid": true,
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "Los manuscritos 1-6 están plenamente alineados con las directrices de continuidad, estilo y cronología. Se han integrado correctamente las correcciones solicitadas sobre la antigüedad de los recuerdos universitarios (19 años), el tiempo transcurrido desde el último encuentro (12 años), la nomenclatura estricta de personajes (Henderson, Bennett, Vance, Navarro) y la eliminación de referencias prematuras a la pareja de Ethan en el capítulo 5. El tono narrativo y la arquitectura de las escenas son consistentes con la biblia argumental.",
+    "issues": [],
+    "ledger": "Cronología: Presente (Otoño 2024). Memoria de facultad establecida en 2005 (19 años atrás), último encuentro en 2012 (12 años atrás). Personajes confirmados: Claire Bennett (38), Ethan Reed (39), Hannah Vance (37), Zoe (16), Maya (9), Mateo y Sofía Navarro (cafetería Faro). Estado del arco: Inicio del Libro 1; el reencuentro en 'El Faro' ha ocurrido. Ambos personajes han reconocido internamente la desconexión con sus vidas actuales sin romper límites éticos. Objetos simbólicos: Servilleta con dibujo de puente (Cap 2, 6) y la brújula en la espuma del café (Cap 5). No hay contradicciones temporales ni de edad detectadas.",
+    "auditedAt": "2026-12-04T09:48:12.701Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 38447,
+    "outputTokens": 310,
+    "thoughtsTokens": 2124,
+    "cachedTokens": 0,
+    "totalTokens": 40881
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "263a76baebb872892d3bef6adb017bbb714e640ab952097697ba45488b88a655",
+    "3": "50cf98eed2b2d707519a937f711dc42f8bcc2b7b7fc27498ed7db285e165da4c",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "0860dd3dff6fea6b46ecc44bd2d8ee2c42aeccc7a1f24ff5bc2691fbabc6ca9e",
+    "6": "3ac734302f2e761278f3298a568974bc77010553b271ea8b23d3c9858a257fb9"
+  }
+}

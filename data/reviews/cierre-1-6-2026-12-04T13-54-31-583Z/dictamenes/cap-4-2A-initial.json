@@ -1,0 +1,29 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "La voz de Ethan está ejecutada con gran precisión narrativa, manteniendo ese tono reflexivo y ligeramente melancólico que define su perfil psicológico. La transición entre la apatía doméstica con Hannah y el recuerdo vívido de la biblioteca universitaria en 2005 está muy bien lograda; respeta el ritmo pausado del slow burn y no presenta errores de continuidad ni head-hopping.",
+    "corrections": [
+      "Ninguna corrección necesaria. El fragmento respeta rigurosamente el canon de fechas, la edad de los personajes y el tono editorial establecido."
+    ],
+    "auditedAt": "2026-12-04T09:49:28.166Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9062,
+    "outputTokens": 303,
+    "thoughtsTokens": 1191,
+    "cachedTokens": 0,
+    "totalTokens": 10556
+  },
+  "continuitySummary": "Capítulo 4. Tiempo presente: Otoño 2024. Ethan (39 años) y Hannah (37) compran una lámpara para su apartamento en el South End (conviven hace 3 años). Ethan siente una profunda desconexión con su rutina. Flashback canónico: 2005 (hace 19 años), Ethan y Claire estudiando en la biblioteca universitaria; se establece la complicidad y el miedo al rechazo de Ethan. Acción actual: Ethan decide volver caminando de Back Bay al South End bajo la lluvia para despejarse. El capítulo termina con su llegada al apartamento, donde Hannah está preparando salmón al horno. No hay adelantos de encuentros ni quiebre de la cuarta pared.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "263a76baebb872892d3bef6adb017bbb714e640ab952097697ba45488b88a655",
+    "3": "50cf98eed2b2d707519a937f711dc42f8bcc2b7b7fc27498ed7db285e165da4c",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "0860dd3dff6fea6b46ecc44bd2d8ee2c42aeccc7a1f24ff5bc2691fbabc6ca9e",
+    "6": "3ac734302f2e761278f3298a568974bc77010553b271ea8b23d3c9858a257fb9"
+  }
+}

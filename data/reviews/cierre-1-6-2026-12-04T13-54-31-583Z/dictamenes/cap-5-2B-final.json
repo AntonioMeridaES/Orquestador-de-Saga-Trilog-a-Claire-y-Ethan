@@ -1,0 +1,26 @@
+{
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "El capítulo cumple estrictamente con las directrices de la Biblia Argumental y mantiene la voz narrativa establecida. El ritmo de la escena en la cafetería es preciso; se gestiona con destreza el peso del tiempo transcurrido sin recurrir a la sobreexplicación. La interacción conserva la química natural entre los personajes, evitando que Ethan revele prematuramente su situación sentimental, lo cual protege la revelación reservada para el capítulo 6 según la escaleta. La coherencia temporal es impecable.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T13:57:23.929Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 10357,
+    "outputTokens": 129,
+    "thoughtsTokens": 1635,
+    "cachedTokens": 0,
+    "totalTokens": 12121
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

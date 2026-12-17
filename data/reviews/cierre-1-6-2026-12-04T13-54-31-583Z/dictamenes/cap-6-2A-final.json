@@ -1,0 +1,27 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "El capítulo está correctamente ejecutado y respeta la voz introspectiva de Ethan. La transición entre el presente y el flashback (2005) es orgánica y se alinea con la cronología de la biblia argumental. El conflicto interno —la omisión consciente de la existencia de Claire ante Hannah— se maneja con la contención adecuada, sin recurrir a melodramas innecesarios, lo cual fortalece la premisa del 'sacrificio consciente' y la inercia de su relación actual.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T13:57:31.237Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9375,
+    "outputTokens": 242,
+    "thoughtsTokens": 1321,
+    "cachedTokens": 0,
+    "totalTokens": 10938
+  },
+  "continuitySummary": "Ethan (39 años) sale de la cafetería tras reencontrarse con Claire (38 años). Se establece que Ethan convive con Hannah desde hace tres años y llevan cinco juntos. El flashback sitúa a Ethan y Claire en 2005 (segundo año de universidad), reforzando su complicidad histórica. El capítulo termina en el apartamento de Ethan y Hannah, consolidando el conflicto ético: Ethan decide omitir el encuentro, manteniendo la fachada de normalidad en su vida actual.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

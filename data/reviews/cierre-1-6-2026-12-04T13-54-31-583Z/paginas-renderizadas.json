@@ -1,0 +1,62 @@
+[
+  {
+    "chapter": 1,
+    "format": "PDF",
+    "pages": 6
+  },
+  {
+    "chapter": 1,
+    "format": "Word",
+    "pages": 6
+  },
+  {
+    "chapter": 2,
+    "format": "PDF",
+    "pages": 5
+  },
+  {
+    "chapter": 2,
+    "format": "Word",
+    "pages": 6
+  },
+  {
+    "chapter": 3,
+    "format": "PDF",
+    "pages": 6
+  },
+  {
+    "chapter": 3,
+    "format": "Word",
+    "pages": 7
+  },
+  {
+    "chapter": 4,
+    "format": "PDF",
+    "pages": 5
+  },
+  {
+    "chapter": 4,
+    "format": "Word",
+    "pages": 6
+  },
+  {
+    "chapter": 5,
+    "format": "PDF",
+    "pages": 7
+  },
+  {
+    "chapter": 5,
+    "format": "Word",
+    "pages": 8
+  },
+  {
+    "chapter": 6,
+    "format": "PDF",
+    "pages": 5
+  },
+  {
+    "chapter": 6,
+    "format": "Word",
+    "pages": 6
+  }
+]

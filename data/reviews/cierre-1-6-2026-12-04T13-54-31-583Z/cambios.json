@@ -1,0 +1,80 @@
+[
+  {
+    "chapter": 2,
+    "before": "metida en su piso diminuto a dos horas en tren, encantada",
+    "after": "metida en su piso diminuto, encantada",
+    "reason": "Retirar la duración incorrecta del trayecto Boston–Nueva York; no altera el diálogo sobre la hija de Liam."
+  },
+  {
+    "chapter": 3,
+    "before": "aparcado en doble fila frente a la verja del High School",
+    "after": "aparcado en un hueco frente a la verja del High School",
+    "reason": "Evitar la contradicción con haber encontrado un hueco permitido para estacionar."
+  },
+  {
+    "chapter": 3,
+    "before": "Antes de abrir la puerta del copiloto, la adolescente se detuvo un instante.",
+    "after": "Antes de que Claire abriera la puerta del conductor, la adolescente se detuvo un instante.",
+    "reason": "Zoe permanece en el instituto durante su descanso."
+  },
+  {
+    "chapter": 3,
+    "before": "—Hace aire —dijo en voz baja, y sin esperar respuesta, abrió la puerta y se dejó caer en el asiento del copiloto.",
+    "after": "—Hace aire —dijo en voz baja, y dio un paso atrás antes de que su madre pudiera responder.",
+    "reason": "Conservar el gesto de la bufanda sin sacar a Zoe del centro durante las clases."
+  },
+  {
+    "chapter": 3,
+    "before": "Se subió al coche, arrancó el motor y se incorporó al tráfico.\n\n—¿Te llevo a casa o tienes que volver a clase? —preguntó Claire mientras miraba por el retrovisor.\n\n—Tengo que volver, mamá. Si falto a gimnasia me suspenden la evaluación, y no pienso repetir salto de potro en junio. —Zoe sacó el móvil y empezó a teclear con los pulgares—. Pero puedes dejarme en la esquina de la avenida, así camino un poco y no llegas tarde a tu llamada con el pesado del logotipo.\n\n—No es un pesado, es un cliente que paga el alquiler.\n\n—Un pesado con dinero. Es lo mismo.\n\nClaire sonrió para sí y, tras dejar a Zoe en la esquina acordada con un rápido «no te olvides de comer algo antes de las tres», ",
+    "after": "—Vuelve a clase, Zoe. Yo tengo una llamada con el cliente del logotipo.\n\n—Un pesado con dinero —murmuró su hija.\n\nClaire sonrió mientras la veía regresar hacia la entrada del instituto. Se subió al coche, arrancó el motor y ",
+    "reason": "Eliminar el trayecto innecesario de Zoe en coche durante un descanso de diez minutos, manteniendo su humor y el gesto afectuoso."
+  },
+  {
+    "chapter": 3,
+    "before": "Entre una tienda de ropa de segunda mano y una pequeña floristería habían abierto un local nuevo. No recordaba haberlo visto la semana anterior, cuando pasó por allí para ir a recoger unos encargos de imprenta. Era una cafetería pequeña, de fachada estrecha pintada en un verde oscuro casi negro, con dos mesas de madera en la entrada que aún estaban vacías.",
+    "after": "Entre una tienda de ropa de segunda mano y una pequeña floristería estaba el Faro. Habían pintado la fachada estrecha de un verde oscuro casi negro desde la última vez que pasó por allí para recoger unos encargos de imprenta. Las dos mesas de madera de la entrada aún estaban vacías.",
+    "reason": "Claire ya conoce el Faro, coherente con su relación habitual con los dueños en el capítulo 5. El lector sigue descubriendo el lugar en este capítulo."
+  },
+  {
+    "chapter": 3,
+    "before": "Pensó brevemente que tendría que pasarse algún día con el portátil, cuando necesitara escapar de las cuatro paredes de su estudio.",
+    "after": "Pensó brevemente en volver con el portátil, cuando necesitara escapar de las cuatro paredes de su estudio.",
+    "reason": "Mantener la familiaridad con la cafetería."
+  },
+  {
+    "chapter": 5,
+    "before": "Claire tiró de ella con fuerza mientras sujetaba el móvil entre la oreja y el hombro, haciendo equilibrios con el bolso empapado que amenazaba con resbalarse por su brazo.",
+    "after": "Claire tiró de ella con fuerza mientras apoyaba el móvil sobre la mesa y trataba de que el bolso empapado no resbalara de su brazo.",
+    "reason": "Permitir que lea la pantalla del móvil; no está atendiendo una llamada y no puede mirarlo teniéndolo entre la oreja y el hombro."
+  },
+  {
+    "chapter": 6,
+    "before": "Claire diecinueve, tres después de haberse conocido",
+    "after": "Claire diecinueve, tres años después de haberse conocido",
+    "reason": "Completar la referencia temporal del recuerdo de 2005."
+  },
+  {
+    "chapter": 2,
+    "before": "Tenían veintidós años, estaban en la mesa del rincón de la cafetería de la facultad",
+    "after": "Él tenía veinte años y Claire diecinueve; estaban en la mesa del rincón de la cafetería de la facultad",
+    "reason": "Explicitar las edades del recuerdo universitario coherentes con 2005 y evitar la ambigüedad detectada por 2B."
+  },
+  {
+    "chapter": 4,
+    "before": " Un inventario perfecto de rutinas. Nada fallaba, nada chirriaba, nada se salía del guion.",
+    "after": "",
+    "reason": "Eliminar reiteraciones del vacío doméstico ya mostrado y del párrafo de ausencia de discusiones del capítulo 2, conservando el flashback, a Hannah y la semilla de Priya."
+  },
+  {
+    "chapter": 4,
+    "before": "No había peleas en casa. No había gritos, ni reproches, ni puertas cerradas de golpe. ",
+    "after": "",
+    "reason": "Eliminar reiteraciones del vacío doméstico ya mostrado y del párrafo de ausencia de discusiones del capítulo 2, conservando el flashback, a Hannah y la semilla de Priya."
+  },
+  {
+    "chapter": 4,
+    "before": " Pero últimamente, cuando llegaba a casa y abría la puerta, sentía que entraba en una sala de espera muy bien decorada donde nunca pasaba nada imprevisto.",
+    "after": "",
+    "reason": "Eliminar reiteraciones del vacío doméstico ya mostrado y del párrafo de ausencia de discusiones del capítulo 2, conservando el flashback, a Hannah y la semilla de Priya."
+  }
+]

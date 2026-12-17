@@ -1,0 +1,23 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "La ejecución es sólida y mantiene la voz introspectiva de Ethan, logrando el contraste emocional efectivo entre la calidez del recuerdo con Claire y la atmósfera aséptica de su hogar actual. La nota se reduce de 10 a 9 debido a un defecto de conveniencia narrativa: el uso de la 'carpeta mojada' como dispositivo forzado para generar tensión en la cocina. Es un artificio demasiado evidente para justificar la incomodidad de Ethan, restando naturalidad a la escena final, cuando la tensión psicológica ya estaba suficientemente construida por su propia omisión consciente.",
+    "corrections": [
+      "Atenuar el uso de la carpeta mojada como catalizador de la interacción en la cocina; resulta una muleta narrativa innecesaria que resta sutileza al conflicto interno de Ethan.",
+      "Revisar el párrafo final sobre la carpeta; el enfoque debe recaer en el estado mental de Ethan tras la omisión, no en el estado físico del cartón."
+    ],
+    "auditedAt": "2026-12-04T14:00:15.881Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 9441,
+    "outputTokens": 367,
+    "thoughtsTokens": 1987,
+    "cachedTokens": 0,
+    "totalTokens": 11795
+  },
+  "continuitySummary": "Línea temporal respetada: Octubre 2024 (Otoño). Ethan (39 años) convive con Hannah (37) desde hace 3 años (relación de 5 años). El flashback se sitúa en 2005 (hace 19 años, 2.º curso), cumpliendo con la cronología de la Biblia. La última vez que vio a Claire (38) fue en 2012 (hace 12 años). Geografía urbana de Boston (South End/Back Bay) y logística del transporte (Línea Naranja) coherentes.",
+  "sourceHash": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+}

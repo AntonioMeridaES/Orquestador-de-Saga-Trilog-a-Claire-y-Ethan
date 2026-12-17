@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+data/gemini-usage.jsonl
+data/gemini-quota-events.jsonl
+.runtime/

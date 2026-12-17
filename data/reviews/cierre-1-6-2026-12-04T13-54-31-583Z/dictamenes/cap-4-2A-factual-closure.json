@@ -1,0 +1,27 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "El capítulo cumple satisfactoriamente con la caracterización de Ethan y el tono introspectivo requerido. La integración del flashback es fluida y coherente con la edad de los personajes en 2005. Se respeta el POV exclusivo y se evita el head-hopping. El ritmo es pausado, adecuado al título y al estado emocional del protagonista. La inclusión de Priya Nair funciona como semilla narrativa efectiva sin romper la continuidad del presente.",
+    "corrections": [],
+    "auditedAt": "2026-12-04T14:08:17.557Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 7467,
+    "outputTokens": 221,
+    "thoughtsTokens": 1707,
+    "cachedTokens": 0,
+    "totalTokens": 9395
+  },
+  "continuitySummary": "Ethan Reed (39) vive una rutina monótona con Hannah (37) en su casa de South End. Un paseo bajo la lluvia en Boston (octubre 2024) dispara un recuerdo de 2005 en la biblioteca con Claire. Ethan realiza una inspección profesional en Back Bay, donde interactúa brevemente con Priya Nair. El capítulo concluye con Ethan regresando a casa para cenar con Hannah, manteniendo la tensión latente de su desconexión afectiva.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "6b087b599bc4d799b1c2e3e5d8354b607208168e69936cc2d08b6c082fac230e",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

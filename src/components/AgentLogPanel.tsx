@@ -79,7 +79,7 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
             Registro de Agentes
           </h2>
           <p className="text-xs font-mono text-[#8A909C] mt-0.5 tabular-nums">
-            Modo ahorro (Flash / Lite) · {visibleLogs.length} eventos
+            Orquestador local · {visibleLogs.length} eventos
           </p>
         </div>
 
@@ -107,41 +107,11 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
         </div>
       </div>
 
-      {/* Real usageMetadata token & EUR summary bar */}
-      {(usageTotals.calls > 0 || budgetSummary) && (
-        <div className="px-5 py-2.5 border-b border-[#22262E] bg-[#111419] text-[11px] font-mono tabular-nums space-y-1">
-          <div className="flex items-center justify-between text-[#D4A359]">
-            <span>
-              {usageTotals.calls > 0
-                ? `Consumo real (${usageTotals.calls} ${usageTotals.calls === 1 ? 'llamada' : 'llamadas'})`
-                : 'Control de saldo activo'}
-            </span>
-            <span className="font-semibold text-[#34D399]">
-              {usageTotals.calls > 0
-                ? `${formatEur(usageTotals.costEur)} · ${formatCompactTokens(usageTotals.totalTokens)} tok`
-                : budgetSummary
-                  ? `Quedan ${formatEur(budgetSummary.remainingEur)}`
-                  : '0,00 €'}
-            </span>
-          </div>
-          {usageTotals.calls > 0 && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[#8E94A0]">
-              <span>in: {formatCompactTokens(usageTotals.promptTokens)}</span>
-              <span>out: {formatCompactTokens(usageTotals.outputTokens)}</span>
-              <span>think: {formatCompactTokens(usageTotals.thoughtsTokens)}</span>
-              {usageTotals.cachedTokens > 0 && (
-                <span className="text-[#34D399]">caché: {formatCompactTokens(usageTotals.cachedTokens)}</span>
-              )}
-            </div>
-          )}
-          {budgetSummary && (
-            <div className="flex items-center justify-between text-[10px] text-[#7E8592] pt-0.5">
-              <span>Acumulado: {formatEur(budgetSummary.totalSpentEur)} / {formatEur(budgetSummary.limitEur)}</span>
-              <span className={budgetSummary.remainingEur > 0.1 ? 'text-[#34D399]' : 'text-[#F59E0B]'}>
-                Saldo: {formatEur(budgetSummary.remainingEur)}
-              </span>
-            </div>
-          )}
+      {usageTotals.calls > 0 && (
+        <div className="px-5 py-3 border-b border-[#22262E] text-[11px] text-[#A6ACB8] space-y-1">
+          <p>{usageTotals.calls} llamadas medidas · {formatCompactTokens(usageTotals.totalTokens)} tokens</p>
+          <p>Entrada {formatCompactTokens(usageTotals.promptTokens)} · Salida {formatCompactTokens(usageTotals.outputTokens)} · Razonamiento {formatCompactTokens(usageTotals.thoughtsTokens)}</p>
+          <p>Caché {formatCompactTokens(usageTotals.cachedTokens)} · Equivalencia de pago {formatEur(usageTotals.costEur, { approx: true })}</p>
         </div>
       )}
 
@@ -236,20 +206,6 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
                 </div>
 
                 <p className="text-xs text-[#B6B9C0] mt-1 leading-relaxed">{entry.message}</p>
-
-                {entry.usage && (
-                  <p className="text-[10px] font-mono tabular-nums text-[#7C8391] mt-1.5 leading-snug">
-                    <span className="text-[#34D399] font-semibold">
-                      {formatEur(calculateUsageCostEur(entry.usage))}
-                    </span>{' '}
-                    · {entry.usage.model} · in {formatCompactTokens(entry.usage.promptTokens)} · out{' '}
-                    {formatCompactTokens(entry.usage.outputTokens)} · think{' '}
-                    {formatCompactTokens(entry.usage.thoughtsTokens)}
-                    {entry.usage.cachedTokens > 0
-                      ? ` · caché ${formatCompactTokens(entry.usage.cachedTokens)}`
-                      : ''}
-                  </p>
-                )}
 
                 {entry.detail && (
                   <div className="mt-2">

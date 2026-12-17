@@ -1,0 +1,28 @@
+{
+  "valid": true,
+  "report": {
+    "score": 10,
+    "passed": true,
+    "diagnosis": "Los manuscritos 1–6 presentan una continuidad impecable con la biblia argumental. Se han corregido satisfactoriamente las discrepancias cronológicas (19 años desde la universidad, 12 años desde el último encuentro) y los apellidos de los personajes. El formato tipográfico es consistente con las normas editoriales y la estructura de POV dual se respeta estrictamente.",
+    "issues": [],
+    "ledger": "Cronología: Presente Octubre 2024. Ethan (39), Claire (38), Hannah (37). Referencia universitaria 2005 (hace 19 años). Referencia último encuentro 2012 (hace 12 años). Personajes: Claire Bennett, Zoe Bennett, Maya Bennett, Ethan Reed, Hannah Vance. Secundarios: Mateo y Sofía Navarro (Café Faro), Liam O'Connor (capataz), Tessa Morales (editora), Caleb Sterling (profesor), Henderson (profesor historia). Estado Arco: Claire y Ethan se han reencontrado en El Faro (Cap 5). Ethan ha ocultado el reencuentro a Hannah (Cap 6). Objetos/Cabos: La carpeta de planos de Ethan (mojada), la sudadera gris/foto en la caja de Claire (pendiente de apertura). Todos los personajes principales y secundarios tienen los apellidos correctos según el canon.",
+    "auditedAt": "2026-12-04T14:09:21.775Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 37495,
+    "outputTokens": 311,
+    "thoughtsTokens": 2022,
+    "cachedTokens": 0,
+    "totalTokens": 39828
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "ed6980b5ab8145498a268e127e6533974e485735497131099bf39712c4c4ec3b",
+    "3": "3e704ca5baad2b67f272dc0ee8013b8e69ba252c98d3e43dde8a40da5fa38d28",
+    "4": "6b087b599bc4d799b1c2e3e5d8354b607208168e69936cc2d08b6c082fac230e",
+    "5": "ccbb29d7558524bdebda82d5059534aff7088c59e60d75d6fbfea3e5e02a10be",
+    "6": "87e207462941528f56aa51fa899404ef3858c225b110493fd0c9c1a44796b2be"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "La voz de Ethan está perfectamente lograda, transmitiendo su melancolía contenida sin caer en el exceso dramático. La integración del trabajo como arquitecto es un espejo excelente de su estado vital actual. El ritmo del capítulo permite respirar las emociones y establece con claridad la distancia ética y afectiva entre él y Hannah, cumpliendo con la premisa de la Biblia sin villanizarla.",
+    "corrections": [
+      "Aunque la fluidez es alta, sugiero reforzar ligeramente la descripción sensorial del tacto de la servilleta al encontrarla para acentuar el peso del paso del tiempo.",
+      "El cierre es sólido, pero asegurarse en futuras revisiones de que el contraste entre el orden de la casa de Hannah y el caos interno de Ethan siga manteniéndose sutil y no se vuelva repetitivo."
+    ],
+    "auditedAt": "2026-12-04T09:48:54.924Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 8551,
+    "outputTokens": 294,
+    "thoughtsTokens": 1671,
+    "cachedTokens": 0,
+    "totalTokens": 10516
+  },
+  "continuitySummary": "Ethan Reed (39 años) gestiona una crisis técnica en una obra en Back Bay durante el otoño de 2024. Encuentra un boceto de un puente dibujado por Claire hace 19 años en su estudio, el cual conserva. Regresa a su piso en el South End y mantiene una cena con Hannah Vance, evidenciando una convivencia civilizada pero carente de conexión emocional real. No hay contacto con Claire; solo el hallazgo del objeto del pasado.",
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "263a76baebb872892d3bef6adb017bbb714e640ab952097697ba45488b88a655",
+    "3": "50cf98eed2b2d707519a937f711dc42f8bcc2b7b7fc27498ed7db285e165da4c",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "0860dd3dff6fea6b46ecc44bd2d8ee2c42aeccc7a1f24ff5bc2691fbabc6ca9e",
+    "6": "3ac734302f2e761278f3298a568974bc77010553b271ea8b23d3c9858a257fb9"
+  }
+}

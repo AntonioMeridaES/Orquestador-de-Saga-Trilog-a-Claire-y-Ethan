@@ -1,0 +1,30 @@
+{
+  "report": {
+    "score": 9,
+    "passed": false,
+    "diagnosis": "El capítulo está muy bien resuelto y mantiene la coherencia tonal con la biblia argumental. La voz de Ethan es pausada, técnica y melancólica, encajando perfectamente con la descripción de un arquitecto que observa su vida con una distancia casi clínica. La descripción del desgaste en la relación con Hannah es correcta: es un enfriamiento natural, civilizado y triste, lo cual cumple rigurosamente con la instrucción de evitar villanizar a las parejas previas. El objeto de la servilleta funciona como una metáfora sutil y efectiva que conecta el pasado (2005) con el presente.",
+    "corrections": [
+      "Asegurar que la distinción entre los 19 años desde la universidad y los 12 años desde el último encuentro con Claire quede explícita en la narrativa interna, evitando cualquier ambigüedad cronológica en los pensamientos de Ethan.",
+      "Refinar ligeramente la interacción con Hannah durante la cena; aunque la frialdad es intencionada, conviene subrayar su competencia y amabilidad para que el espectador sienta que es, efectivamente, una buena persona, reforzando el conflicto ético de la 'separación consciente'.",
+      "En la escena final del pasillo, elevar la carga emocional de la 'soledad acompañada' mediante un matiz sutil en el gesto de Ethan; el lector debe sentir que él no desprecia a Hannah, sino que simplemente reconoce la ausencia de un propósito común."
+    ],
+    "auditedAt": "2026-12-04T09:49:00.591Z"
+  },
+  "usage": {
+    "model": "gemini-3.1-flash-lite",
+    "thinkingLevel": "low",
+    "promptTokens": 8518,
+    "outputTokens": 327,
+    "thoughtsTokens": 1313,
+    "cachedTokens": 0,
+    "totalTokens": 10158
+  },
+  "sourceHashes": {
+    "1": "281354cc9ddaebe473f99492b1bea0ac4a204b475561a7de2dd5bb5737334520",
+    "2": "263a76baebb872892d3bef6adb017bbb714e640ab952097697ba45488b88a655",
+    "3": "50cf98eed2b2d707519a937f711dc42f8bcc2b7b7fc27498ed7db285e165da4c",
+    "4": "4795efd34e709a8b7cf5ad57d6123a08603ecee6c90ce81373f8c4163ed2ebbc",
+    "5": "0860dd3dff6fea6b46ecc44bd2d8ee2c42aeccc7a1f24ff5bc2691fbabc6ca9e",
+    "6": "3ac734302f2e761278f3298a568974bc77010553b271ea8b23d3c9858a257fb9"
+  }
+}
