@@ -64,8 +64,24 @@ export function buildQuotaSnapshot(observations: QuotaObservation[], now = Date.
     }),
   };
 }
-export type FreeQuotaSnapshot = ReturnType<typeof buildQuotaSnapshot>;
+export type FreeQuotaSnapshot = ReturnType<typeof buildQuotaSnapshot> & {
+  fallbackConfigured?: boolean;
+  fallbackActive?: boolean;
+  fallbackModels?: string[];
+};
 export type QuotaPlan = Partial<Record<FreeModel, number>>;
+export function isUsingPaidFallback(
+  quota: FreeQuotaSnapshot | null | undefined,
+  plan: QuotaPlan
+): boolean {
+  if (!quota?.fallbackConfigured) return false;
+  const localAllowed = checkQuotaPlan(quota, plan).allowed;
+  if (!localAllowed) return true;
+  const triggered = quota.fallbackModels || [];
+  return (Object.keys(plan) as FreeModel[]).some(
+    (model) => (plan[model] || 0) > 0 && triggered.includes(model)
+  );
+}
 export function checkQuotaPlan(snapshot: FreeQuotaSnapshot, plan: QuotaPlan) {
   const shortages = snapshot.models.filter(m => (plan[m.model] || 0) > m.remainingToday)
     .map(m => `${m.label}: necesitas ${plan[m.model]}, quedan ${m.remainingToday} peticiones registradas disponibles.`);

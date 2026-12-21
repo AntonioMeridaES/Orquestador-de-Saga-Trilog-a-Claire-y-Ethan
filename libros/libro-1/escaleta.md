@@ -111,13 +111,13 @@ _Boston · Reencuentro lluvioso, flashbacks universitarios y la barrera ética (
 - **Meta palabras:** 2520
 - **Sinopsis:** Hannah propone adelantar la reserva de unas vacaciones de invierno en Vermont para «desconectar del estrés» y deja el jersey favorito de Ethan doblado sobre la cómoda para animarlo. Ethan acepta por pura costumbre, pero esa noche, al verla dormir, asume con vértigo que volver a ver a Claire ha roto la paz que creía tener.
 - **Microhistoria:** Un grifo del baño gotea toda la noche; Ethan se levanta a las tres de la mañana a buscar una llave inglesa solo para tener algo real que arreglar.
-- **Semilla:** Cierra el primer acto con su propia certeza íntima e incómoda: aunque no vuelva a verla, él ya no puede hacer como si aquel café no hubiera ocurrido.
+- **Semilla:** Ethan cierra el primer acto con su propia certeza íntima e incómoda: aunque no vuelva a ver a Claire, él ya no puede hacer como si aquel café no hubiera ocurrido.
 
 ### Capítulo 15 · Falso techo (POV: Claire)
 - **Plano temporal:** Presente (Boston)
 - **Meta palabras:** 2500
 - **Sinopsis:** Dos semanas después, un cliente le encarga a Claire la imagen y los carteles de una reforma en Beacon Hill. Al llegar a la reunión de obra, se da de bruces con Ethan, que es el arquitecto encargado. La profesionalidad manda, pero el ambiente se corta con un cuchillo.
-- **Microhistoria:** El tacón de la bota de Claire se queda pillado entre dos maderas del suelo y Ethan la agarra del codo antes de que se vaya al suelo.
+- **Microhistoria:** El tacón de la bota de Claire se queda pillado entre dos maderas sueltas del suelo de la obra y Ethan la agarra del codo antes de que se vaya al suelo.
 - **Semilla:** Los dos pactan llevar el trabajo con distancia total, aunque en el fondo saben que es una trampa peligrosa.
 
 ### Capítulo 16 · A tamaño real (POV: Ethan)

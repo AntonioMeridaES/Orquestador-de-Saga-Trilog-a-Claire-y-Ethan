@@ -1,5 +1,5 @@
 export const SERVICE_UNAVAILABLE_WAIT_SECONDS = 30;
-export const SERVICE_UNAVAILABLE_MAX_RETRIES = 1;
+export const SERVICE_UNAVAILABLE_MAX_RETRIES = 3;
 export const WRITER_UNAVAILABLE_MAX_RETRIES = 3;
 export const unavailableWaitSeconds = (attempt: number) => Math.min(120, SERVICE_UNAVAILABLE_WAIT_SECONDS * 2 ** (attempt - 1));
 

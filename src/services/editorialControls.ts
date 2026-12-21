@@ -38,8 +38,12 @@ function resolveEvidence(value: string, text: string, prefix: 'M' | 'S'): string
     for (const part of id.split(/\s*[,;]\s*/)) {
       const bounds = part.match(new RegExp(`^${prefix}(\\d+)(?:\\s*[-–—]\\s*${prefix}?(\\d+))?$`))!;
       const start = Number(bounds[1]), end = Number(bounds[2] || bounds[1]);
-      if (start < 1 || end < start || end > index.size || end - start + 1 + ids.length > 20) return undefined;
-      for (let n = start; n <= end; n++) ids.push(`${prefix}${n}`);
+      if (start < 1 || end < start || end > index.size) return undefined;
+      if (end - start + 1 + ids.length > 20) {
+        ids.push(`${prefix}${start}`, `${prefix}${end}`);
+      } else {
+        for (let n = start; n <= end; n++) ids.push(`${prefix}${n}`);
+      }
     }
     const quotes = ids.map(key => index.get(key));
     return quotes.every(Boolean) ? quotes.join('\n[…]\n') : undefined;

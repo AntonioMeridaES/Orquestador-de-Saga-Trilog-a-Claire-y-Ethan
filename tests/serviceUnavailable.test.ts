@@ -72,7 +72,7 @@ test('503 retries exactly once after 30 seconds; successful retry uses the ident
   } finally { globalThis.fetch = oldFetch; setRateLimitListener(null); clock.restore(); }
 });
 
-test('persistent 503 stops after two calls instead of cascading retries or changing models', async () => {
+test('persistent 503 stops after four calls (3 retries: 30s, 60s, 120s) without changing models', async () => {
   const oldFetch = globalThis.fetch, clock = fastClock(); let calls = 0;
   globalThis.fetch = async () => { calls++; return overload(); };
   try {
@@ -80,7 +80,7 @@ test('persistent 503 stops after two calls instead of cascading retries or chang
       assert.ok(error instanceof ApiRequestError); assert.equal(error.isUnavailable503, true);
       assert.match(error.message, /Reanudar/); return true;
     });
-    assert.equal(calls, 2); assert.equal(clock.elapsed(), 30000);
+    assert.equal(calls, 4); assert.equal(clock.elapsed(), 210000);
   } finally { globalThis.fetch = oldFetch; clock.restore(); }
 });
 

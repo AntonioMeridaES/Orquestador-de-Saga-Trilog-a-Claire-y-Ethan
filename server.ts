@@ -8,7 +8,7 @@ import { normalizeManuscriptReview } from './src/services/manuscriptReview';
 import { FREE_API_PAUSE_SECONDS } from './src/services/requestPacing';
 import { verifyLiteralChange, isAlreadyAppliedLiteralFeedback } from './src/services/literalEdits';
 import { createFreeQuotaManager } from './server/freeQuotaManager';
-import { FREE_MODEL_LIMITS, modelPauseSeconds, type QuotaPlan } from './src/services/freeQuota';
+import { FREE_MODEL_LIMITS, modelPauseSeconds, quotaDay, type QuotaPlan } from './src/services/freeQuota';
 import { validateGlobalBatch, normalizeGlobalReport, MAX_GLOBAL_LEDGER_CHARS, type GlobalBatchRequest } from './src/services/globalContinuity';
 import { auditDocuments, manuscriptBody, flatText } from './server/documentAudit';
 import { formatProviderFailure } from './server/apiErrors';
@@ -23,6 +23,22 @@ const PORT = Number(process.env.PORT) || 3000;
 const MODEL_WRITER = 'gemini-4-hydrogen';
 const MODEL_LITE = 'gemini-3.1-flash-lite';
 const freeQuota = createFreeQuotaManager();
+let fallbackTrackedDay = quotaDay(Date.now());
+const fallbackTriggeredModels = new Set<string>();
+
+function syncFallbackDay(): void {
+  const currentDay = quotaDay(Date.now());
+  if (currentDay !== fallbackTrackedDay) {
+    fallbackTrackedDay = currentDay;
+    fallbackTriggeredModels.clear();
+  }
+}
+
+function recordFallbackModel(model: unknown): void {
+  syncFallbackDay();
+  const clean = String(model || '').replace(/^models\//, '');
+  if (clean) fallbackTriggeredModels.add(clean);
+}
 
 interface TokenUsagePayload {
   model: string;
@@ -84,14 +100,8 @@ function extractUsageMetadata(
   };
 }
 
-function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error(
-      'No se encontró GEMINI_API_KEY en el servidor. Configura tu clave en el panel Settings > Secrets.'
-    );
-  }
-  const ai = new GoogleGenAI({
+function buildGoogleGenAiClient(apiKey: string): GoogleGenAI {
+  return new GoogleGenAI({
     apiKey,
     httpOptions: {
       retryOptions: { attempts: 1 },
@@ -100,16 +110,53 @@ function getGeminiClient(): GoogleGenAI {
       },
     },
   });
+}
+
+function getGeminiClient(): GoogleGenAI {
+  const primaryKey = process.env.GEMINI_API_KEY?.trim();
+  const fallbackKey = process.env.GEMINI_API_KEY_FALLBACK?.trim();
+  const activeKey = primaryKey || fallbackKey;
+  if (!activeKey) {
+    throw new Error(
+      'No se encontró GEMINI_API_KEY en el servidor. Configura tu clave en el panel Settings > Secrets.'
+    );
+  }
+  const ai = buildGoogleGenAiClient(activeKey);
   const generate = ai.models.generateContent.bind(ai.models);
-  ai.models.generateContent = params => freeQuota.generate(params, async () => {
-    try { return await generate(params); }
-    catch (error) {
-      if (error && typeof error === 'object') {
-        try { Object.assign(error, { providerModel: String(params.model) }); } catch {}
-      }
-      throw error;
+  const fallbackAi =
+    primaryKey && fallbackKey && fallbackKey !== primaryKey
+      ? buildGoogleGenAiClient(fallbackKey)
+      : null;
+  const fallbackGenerate = fallbackAi
+    ? fallbackAi.models.generateContent.bind(fallbackAi.models)
+    : null;
+
+  const tagModelError = (error: unknown, model: unknown) => {
+    if (error && typeof error === 'object') {
+      try { Object.assign(error, { providerModel: String(model) }); } catch {}
     }
-  });
+  };
+
+  ai.models.generateContent = async params => {
+    if (!primaryKey && fallbackGenerate) {
+      try { return await fallbackGenerate(params); }
+      catch (error) { tagModelError(error, params.model); throw error; }
+    }
+    try {
+      return await freeQuota.generate(params, async () => {
+        try { return await generate(params); }
+        catch (error) { tagModelError(error, params.model); throw error; }
+      });
+    } catch (primaryError) {
+      const raw = extractRawApiError(primaryError);
+      const isQuotaExhausted = /RESOURCE_EXHAUSTED|429|\bRPD\b|\bTPM\b/i.test(raw);
+      if (!fallbackGenerate || !isQuotaExhausted) throw primaryError;
+      console.warn(`[QUOTA] Clave gratuita agotada (${String(params.model)}); usando GEMINI_API_KEY_FALLBACK de respaldo.`);
+      recordFallbackModel(params.model);
+      try { return await fallbackGenerate(params); }
+      catch (fallbackError) { tagModelError(fallbackError, params.model); throw fallbackError; }
+    }
+  };
   return ai;
 }
 
@@ -350,7 +397,23 @@ async function startServer() {
   });
 
   app.get('/api/quota', (_req, res) => {
-    try { res.json(freeQuota.snapshot()); }
+    try {
+      syncFallbackDay();
+      const snapshot = freeQuota.snapshot();
+      const fallbackConfigured = Boolean(
+        process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_API_KEY_FALLBACK?.trim()
+      );
+      const exhaustedModels = snapshot.models
+        .filter((m) => m.remainingToday <= 0)
+        .map((m) => m.model);
+      const activeFallbackModels = [...new Set([...fallbackTriggeredModels, ...exhaustedModels])];
+      res.json({
+        ...snapshot,
+        fallbackConfigured,
+        fallbackActive: fallbackConfigured && activeFallbackModels.length > 0,
+        fallbackModels: activeFallbackModels,
+      });
+    }
     catch { res.status(500).json({ error: 'No se puede leer el registro local de cuota. Revisa los archivos de medición antes de generar.' }); }
   });
   app.post('/api/quota/check', (req, res) => {
@@ -360,7 +423,12 @@ async function startServer() {
         !Object.hasOwn(FREE_MODEL_LIMITS, model) || !Number.isInteger(count) || count < 0 || count > 1000)) {
         res.status(400).json({ error: 'Plan de llamadas inválido.' }); return;
       }
-      res.json(freeQuota.check(plan));
+      const check = freeQuota.check(plan);
+      if (!check.allowed && process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_API_KEY_FALLBACK?.trim()) {
+        res.json({ ...check, allowed: true, usingFallbackKey: true });
+        return;
+      }
+      res.json(check);
     } catch { res.status(500).json({ error: 'No se puede comprobar la cuota local; no se iniciará la generación.' }); }
   });
 
@@ -1353,7 +1421,7 @@ MANUSCRITO COMPLETO (fragmentos consecutivos, identificadores M):\n${evidenceInd
           abortSignal: controller.signal,
           systemInstruction: reviewSystem,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          maxOutputTokens: 3072,
+          maxOutputTokens: 8192,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -1758,6 +1826,7 @@ INSTRUCCIONES DE PROSA:
         allowFallback: false,
         isUnavailable: error => formatProviderFailure(extractRawApiError(error)).retryable503 === true,
         checkReviewQuota: () => {
+          if (process.env.GEMINI_API_KEY_FALLBACK?.trim()) return;
           const check = freeQuota.check({ [MODEL_LITE]: 3 });
           if (!check.allowed) throw new Error('429 RPD: no hay cuota local de Flash-Lite para escribir y completar los dos revisores. El progreso guardado se conserva.');
         },

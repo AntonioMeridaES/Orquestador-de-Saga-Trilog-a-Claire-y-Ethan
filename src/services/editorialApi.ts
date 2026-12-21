@@ -106,8 +106,14 @@ async function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Pr
   let retryCount = 0;
   let unavailableRetries = 0;
   const unavailableLimit = url === '/api/agents/write-chapter' ? WRITER_UNAVAILABLE_MAX_RETRIES : SERVICE_UNAVAILABLE_MAX_RETRIES;
-  const maxRetries = url === '/api/agents/write-chapter' ? WRITER_UNAVAILABLE_MAX_RETRIES : ['/api/agents/review-manuscript', '/api/agents/global-continuity'].includes(url)
-    ? CHAPTER_RATE_LIMIT_MAX_RETRIES : RATE_LIMIT_MAX_RETRIES;
+  const maxRetries = Math.max(
+    unavailableLimit,
+    url === '/api/agents/write-chapter'
+      ? WRITER_UNAVAILABLE_MAX_RETRIES
+      : ['/api/agents/review-manuscript', '/api/agents/global-continuity'].includes(url)
+      ? CHAPTER_RATE_LIMIT_MAX_RETRIES
+      : RATE_LIMIT_MAX_RETRIES
+  );
 
   while (true) {
     if (signal?.aborted) {

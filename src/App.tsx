@@ -126,6 +126,22 @@ export default function App() {
   const abortRef = useRef<AbortController | null>(null);
   const activeOpBeforeRetryRef = useRef<string | null>(null);
   const lastLoggedRetryKeyRef = useRef<string | null>(null);
+  const [quotaSnapshot, setQuotaSnapshot] = useState<FreeQuotaSnapshot | null>(null);
+
+  const refreshQuota = useCallback(async () => {
+    try {
+      const response = await fetch('/api/quota', { cache: 'no-store' });
+      if (response.ok) setQuotaSnapshot(await response.json());
+    } catch {
+      // Ignore transient polling failures
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshQuota();
+    const timer = setInterval(() => void refreshQuota(), 10000);
+    return () => clearInterval(timer);
+  }, [refreshQuota, isBusy]);
 
   useEffect(() => {
     stateRef.current = state;
@@ -2221,11 +2237,19 @@ export default function App() {
         if (!response.ok) throw new Error('No se puede comprobar la cuota antes de la siguiente llamada.');
         const quota = await response.json() as FreeQuotaSnapshot;
         const model = quota.models.find(m => m.model === (step === 'write' ? 'gemini-4-hydrogen' : 'gemini-3.1-flash-lite'))!;
-        if (!model.remainingToday) throw new Error(`Cuota diaria local agotada para ${model.label}. Se conserva el progreso.`);
-        const wait = Math.max(0, Math.ceil((Date.parse(model.nextRequestAt) - Date.now()) / 1000));
-        await waitSecondsAbortable(wait, signal, remaining => {
-          setActiveOpLabel(`Cap. ${chapterNumber} · Pausa ${model.label}: ${remaining}s según cuota por minuto...`);
-        });
+        const usingFallbackForModel = Boolean(
+          quota.fallbackConfigured &&
+            (!model.remainingToday || quota.fallbackModels?.includes(model.model))
+        );
+        if (!model.remainingToday && !quota.fallbackConfigured) {
+          throw new Error(`Cuota diaria local agotada para ${model.label}. Se conserva el progreso.`);
+        }
+        if (!usingFallbackForModel) {
+          const wait = Math.max(0, Math.ceil((Date.parse(model.nextRequestAt) - Date.now()) / 1000));
+          await waitSecondsAbortable(wait, signal, remaining => {
+            setActiveOpLabel(`Cap. ${chapterNumber} · Pausa ${model.label}: ${remaining}s según cuota por minuto...`);
+          });
+        }
       },
       write: async (text, corrections, round) => {
         signal.throwIfAborted();
@@ -3094,7 +3118,7 @@ export default function App() {
       {/* Main Editorial Studio Grid: Workbench + Right Live Agent Console */}
       <div className="flex-1 flex flex-col xl:flex-row max-w-[1680px] w-full mx-auto">
         <main className="flex-1 min-w-0 px-6 py-7">
-          <FreeQuotaPanel isBusy={isBusy} />
+          <FreeQuotaPanel isBusy={isBusy} quota={quotaSnapshot} onRefresh={refreshQuota} />
           {importNotice && (
             <div
               role="status"
@@ -3198,6 +3222,7 @@ export default function App() {
               bibleChars={bibleChars}
               remainingEur={budgetSummary.remainingEur}
               apiKeyReady={apiKeyReady}
+              quotaSnapshot={quotaSnapshot}
               selectedChapterNumber={phase2ChapterNum}
               maxChapterRounds={maxChapterRounds}
               onChangeMaxChapterRounds={setMaxChapterRounds}

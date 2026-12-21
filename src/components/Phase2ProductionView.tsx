@@ -23,6 +23,7 @@ import type {
   LanguageCode,
   TargetLanguageCode,
 } from '../types/saga';
+import { isUsingPaidFallback, type FreeQuotaSnapshot } from '../services/freeQuota';
 import { calculateUsageCostEur, estimateActionCostEur, formatEur } from '../utils/costEstimator';
 import { exportPhase2ChapterDocx } from '../utils/docxExport';
 import { exportPhase2ChapterPdf } from '../utils/pdfExport';
@@ -41,6 +42,7 @@ interface Phase2ProductionViewProps {
   bibleChars?: number;
   remainingEur: number;
   apiKeyReady: boolean;
+  quotaSnapshot?: FreeQuotaSnapshot | null;
   selectedChapterNumber: number;
   maxChapterRounds: 1 | 2;
   onChangeMaxChapterRounds: (rounds: 1 | 2) => void;
@@ -87,6 +89,7 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
   bibleChars,
   remainingEur,
   apiKeyReady,
+  quotaSnapshot,
   selectedChapterNumber,
   maxChapterRounds,
   onChangeMaxChapterRounds,
@@ -153,6 +156,11 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
       criticQa: estimateActionCostEur('phase2-critic-qa', ctx),
     };
   }, [bibleChars]);
+
+  const paidDraftRound = isUsingPaidFallback(quotaSnapshot, { 'gemini-4-hydrogen': 1, 'gemini-3.1-flash-lite': 2 });
+  const paidAuditOutline = isUsingPaidFallback(quotaSnapshot, { 'gemini-4-hydrogen': 1, 'gemini-3.1-flash-lite': 1 });
+  const paidReviewOnly = isUsingPaidFallback(quotaSnapshot, { 'gemini-3.1-flash-lite': 2 });
+  const paidTranscreateAll5 = isUsingPaidFallback(quotaSnapshot, { 'gemini-3.1-flash-lite': 5 });
 
   // Strict Human Gate Lock from Phase 1
   if (!book.phase1Approved) {
@@ -406,7 +414,7 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <label className="text-xs text-[#AEB3BD]">
                   Vueltas{' '}
                   <select aria-label="Máximo de vueltas de generación" value={literalFeedbackDetected ? 1 : maxChapterRounds} disabled={isBusy || literalFeedbackDetected}
@@ -427,7 +435,11 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
                       liveEditorNotes
                     )
                   }
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0B0C0E] bg-[#D4A359] hover:bg-[#E2B56E] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    (literalFeedbackDetected ? paidReviewOnly : paidDraftRound)
+                      ? 'text-white bg-[#B91C1C] hover:bg-[#DC2626] border border-[#FCA5A5]/60'
+                      : 'text-[#0B0C0E] bg-[#D4A359] hover:bg-[#E2B56E]'
+                  }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>
@@ -438,6 +450,8 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
                       : production?.status === 'pending' && !production.error
                       ? `Continuar revisión/corrección · Cap. ${selectedChapter.number}`
                       : `Redactar Cap. ${selectedChapter.number} + revisar 2A/2B`}
+                    {(literalFeedbackDetected ? paidReviewOnly : paidDraftRound) &&
+                      ` (Pago ~${formatEur(literalFeedbackDetected ? phase2Estimates.criticQa * 2 : phase2Estimates.draftChapter)}/ronda)`}
                   </span>
                   <CostOkBadge
                     estimatedEur={phase2Estimates.draftChapter}
@@ -451,10 +465,17 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
                   type="button"
                   disabled={isBusy || !isChapterUnlocked}
                   onClick={() => onCertifyChapterOutline(selectedChapter.number)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#E8E6E1] bg-[#191D24] hover:bg-[#232833] border border-[#2F3542] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    paidAuditOutline
+                      ? 'text-white bg-[#B91C1C] hover:bg-[#DC2626] border-[#FCA5A5]/60'
+                      : 'text-[#E8E6E1] bg-[#191D24] hover:bg-[#232833] border-[#2F3542]'
+                  }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-[#D4A359]" aria-hidden="true" />
-                  <span>{outlineCertified ? 'Re-auditar Esbozo (opcional)' : 'Auditar Esbozo 2A/2B (opcional)'}</span>
+                  <span>
+                    {outlineCertified ? 'Re-auditar Esbozo (opcional)' : 'Auditar Esbozo 2A/2B (opcional)'}
+                    {paidAuditOutline && ` (Pago ~${formatEur(phase2Estimates.auditOutline)})`}
+                  </span>
                   <CostOkBadge
                     estimatedEur={phase2Estimates.auditOutline}
                     remainingEur={remainingEur}
@@ -534,8 +555,8 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
           {/* Manuscript & Multilingual Transcreation Desk (6 Languages + Agent 4 Critic QA) */}
           <section className="rounded-lg border border-[#22262E] bg-[#121418] overflow-hidden">
             {/* Language Tabs + Actions */}
-            <div className="px-5 py-3.5 border-b border-[#22262E] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 overflow-x-auto">
+            <div className="px-5 py-3.5 border-b border-[#22262E] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 overflow-x-auto min-w-0 max-w-full">
                 {LANGUAGES.map((lang) => {
                   const version = selectedChapter.versions[lang.code];
                   const isSel = selectedLang === lang.code;
@@ -562,16 +583,23 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
                 {esVersion && (
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => onTranscreateChapterAll5(selectedChapter.number)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#E5E2DB] bg-[#181B22] hover:bg-[#222630] border border-[#2D323E] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      paidTranscreateAll5
+                        ? 'text-white bg-[#B91C1C] hover:bg-[#DC2626] border-[#FCA5A5]/60'
+                        : 'text-[#E5E2DB] bg-[#181B22] hover:bg-[#222630] border-[#2D323E]'
+                    }`}
                   >
                     <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Transcrear 5 idiomas (Flash-Lite · minimal)</span>
+                    <span>
+                      Transcrear 5 idiomas (Flash-Lite · minimal)
+                      {paidTranscreateAll5 && ` (Pago ~${formatEur(phase2Estimates.transcreateAll5)})`}
+                    </span>
                     <CostOkBadge
                       estimatedEur={phase2Estimates.transcreateAll5}
                       remainingEur={remainingEur}
@@ -586,10 +614,18 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
                     type="button"
                     disabled={isBusy}
                     onClick={() => onRunCriticQA(selectedChapter.number, selectedLang)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#E5E2DB] bg-[#181B22] hover:bg-[#222630] border border-[#2D323E] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      paidReviewOnly
+                        ? 'text-white bg-[#B91C1C] hover:bg-[#DC2626] border-[#FCA5A5]/60'
+                        : 'text-[#E5E2DB] bg-[#181B22] hover:bg-[#222630] border-[#2D323E]'
+                    }`}
                   >
                     <Scale className="w-3.5 h-3.5 text-[#D4A359]" aria-hidden="true" />
-                    <span>{selectedLang === 'ES' ? 'Revisar 2A + 2B (sin reescribir)' : 'Auditar QA (Agente 4)'}</span>
+                    <span>
+                      {selectedLang === 'ES' ? 'Revisar 2A + 2B (sin reescribir)' : 'Auditar QA (Agente 4)'}
+                      {paidReviewOnly &&
+                        ` (Pago ~${formatEur(selectedLang === 'ES' ? phase2Estimates.criticQa * 2 : phase2Estimates.criticQa)})`}
+                    </span>
                     <CostOkBadge
                       estimatedEur={phase2Estimates.criticQa}
                       remainingEur={remainingEur}
@@ -914,10 +950,17 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
                       ? 'Primero redacta el Capítulo en ES para poder regenerarlo con feedback'
                       : `Reescribir solo el Capítulo ${selectedChapter.number} con tu feedback y detenerse para nueva revisión`
                   }
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#F5F2EB] bg-[#211C14] hover:bg-[#2E2518] border border-[#D4A359]/60 disabled:opacity-40 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border disabled:opacity-40 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    paidDraftRound
+                      ? 'text-white bg-[#B91C1C] hover:bg-[#DC2626] border-[#FCA5A5]/60'
+                      : 'text-[#F5F2EB] bg-[#211C14] hover:bg-[#2E2518] border-[#D4A359]/60'
+                  }`}
                 >
                   <RefreshCw className="w-3.5 h-3.5 text-[#D4A359]" aria-hidden="true" />
-                  <span>Re-generar Capítulo {selectedChapter.number} con mi Feedback</span>
+                  <span>
+                    Re-generar Capítulo {selectedChapter.number} con mi Feedback
+                    {paidDraftRound && ` (Pago ~${formatEur(phase2Estimates.regenerateFeedback)}/ronda)`}
+                  </span>
                   <CostOkBadge
                     estimatedEur={phase2Estimates.regenerateFeedback}
                     remainingEur={remainingEur}
@@ -959,7 +1002,11 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
                         ? `Validar y abrir el borrador existente del Capítulo ${selectedChapter.number + 1}, sin generar (0 tokens)`
                         : `Validar Capítulo ${selectedChapter.number}, guardar en Drive y generar Capítulo ${selectedChapter.number + 1}`
                   }
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#07150E] bg-[#34D399] hover:bg-[#4AE0A9] disabled:bg-[#23272F] disabled:text-[#666C78] disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold disabled:bg-[#23272F] disabled:text-[#666C78] disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    !isLastChapter && !nextHasDraft && paidDraftRound
+                      ? 'text-white bg-[#B91C1C] hover:bg-[#DC2626] border border-[#FCA5A5]/60'
+                      : 'text-[#07150E] bg-[#34D399] hover:bg-[#4AE0A9]'
+                  }`}
                 >
                   <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>
@@ -968,6 +1015,7 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
                       : nextHasDraft
                       ? `Validar y abrir Cap. ${selectedChapter.number + 1} · 0 tokens`
                       : `Validar Capítulo ${selectedChapter.number} y Generar Siguiente`}
+                    {!isLastChapter && !nextHasDraft && paidDraftRound && ` (Pago ~${formatEur(phase2Estimates.draftChapter)}/ronda)`}
                   </span>
                   {!isLastChapter && !nextHasDraft && (
                     <CostOkBadge
