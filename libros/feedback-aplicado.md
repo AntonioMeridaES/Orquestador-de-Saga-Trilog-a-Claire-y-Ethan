@@ -214,7 +214,7 @@ Después de cualquier cambio, repetir esta comprobación sobre el capítulo comp
 
 No asumir que un dato es correcto porque figuraba en un borrador o recibió anteriormente 10/10. Si las fuentes se contradicen o falta contexto, señalarlo y dejar pendiente la aprobación.
 
-## 25. Libro 1 · Global — Aplicado (2026-12-17T12:59:57.272Z)
+## 25. Libro 1 · Global — Aplicado (2026-12-17T13:09:20.000Z)
 
 REGLA PERMANENTE — LIBRO 1, CAPÍTULOS 07–44
 

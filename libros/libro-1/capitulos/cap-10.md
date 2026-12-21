@@ -59,7 +59,7 @@ El silencio en ese extremo de la mesa duró apenas un segundo, pero a Ethan le p
 
 —Claro, claro —lo interrumpió Richard, dando un sorbo a su vino tinto con aire distraído—. Te lo decía porque mi mujer lleva meses queriendo tirar un tabique en la cocina de nuestra casa de Newton. Quiere abrir el espacio hacia el jardín, ya sabes cómo son estas cosas. A ver si nos pasas un presupuesto rápido la semana que viene y nos dices cuánto tardaríais en dejarlo listo.
 
-Ethan apretó el tenedor un segundo más de la cuenta. Los nudillos se le pusieron blancos. Llevaba más de diez años diseñando refuerzos estructurales para edificios públicos, calculando cargas para fachadas históricas y peleándose con normativas municipales complejas, pero para aquella mesa seguía siendo el chico que arreglaba cocinas. El marido-de-Hannah que hacía chapuzas con gusto.
+Ethan apretó el tenedor un segundo más de la cuenta. Los nudillos se le pusieron blancos. Llevaba más de diez años diseñando refuerzos estructurales para edificios públicos, calculando cargas para fachadas históricas y peleándose con normativas municipales complejas, pero para aquella mesa seguía siendo el chico que arreglaba cocinas. El marido de Hannah que hacía chapuzas con gusto.
 
 Abrió la boca para contestar, sin saber muy bien si iba a ser educado o cortante, pero antes de que pudiera articular una sola sílaba, sintió el peso suave de la mano de Hannah sobre su antebrazo.
 
