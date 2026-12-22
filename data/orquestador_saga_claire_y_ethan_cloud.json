@@ -3298,6 +3298,18 @@
   },
   "logs": [
     {
+      "id": "1797941931763-cpo36d",
+      "timestamp": "2026-12-22T12:18:51.763Z",
+      "bookNumber": 1,
+      "agentId": "AGENT_1",
+      "agentName": "Sincronización Local · Proyecto",
+      "model": "gemini-4-hydrogen",
+      "thinkingLevel": "low",
+      "status": "success",
+      "scoreLabel": "Proyecto → Web",
+      "message": "Sincronizado desde Carpeta del Proyecto (data/orquestador_saga_claire_y_ethan_cloud.json): Libro 1 · Mini-Libro 44/44 · Fase 2 validados 18/44 (la versión en la carpeta del proyecto era más reciente)."
+    },
+    {
       "bookNumber": 1,
       "agentId": "AGENT_2A",
       "agentName": "Continuidad global · Caps. 19–19",
@@ -7192,18 +7204,6 @@
       "id": "1796487295187-uv1bqu",
       "timestamp": "2026-12-05T16:14:55.187Z",
       "model": "gemini-4-hydrogen"
-    },
-    {
-      "bookNumber": 1,
-      "agentId": "AGENT_3A",
-      "agentName": "Resultado · Cap. 8",
-      "thinkingLevel": "low",
-      "status": "success",
-      "message": "Dos revisores 10/10. Pendiente de vuestra lectura y validación.",
-      "detail": "3 llamadas medidas · 40998 tokens · equivalente a tarifa de pago: 0.01728 € (no es facturación).",
-      "id": "1796485951407-g5tgy7",
-      "timestamp": "2026-12-05T15:52:31.407Z",
-      "model": "gemini-4-hydrogen"
     }
   ],
   "editorNotes": "REGLA PERMANENTE — LIBRO 1, CAPÍTULOS 07–44\n\nEsta regla prevalece sobre instrucciones anteriores incompatibles.\n\nNOMBRES Y NATURALIDAD:\nLos personajes ya presentados se mencionan por su nombre de pila: Claire, Ethan, Hannah, Zoe, Maya, Mateo, Sofía, Tessa, Priya, Caleb y Liam. No repetir nombre y apellido en la narración cercana ni en pensamientos íntimos.\n\nUsar apellidos únicamente cuando una escena formal lo requiera: correspondencia, firmas, presentaciones o tratamientos como «señora Bennett» y «señor Henderson». Una primera presentación formal de un personaje nuevo puede incluir su nombre completo.\n\nCONOCIMIENTO DEL POV:\nLa información de las fichas del autor no es conocimiento automático de los personajes. Ethan no conoce el apellido Navarro ni datos personales de los vecinos de Claire hasta que se los comuniquen en escena.\n\nCANON:\nClaire Bennett, Ethan Reed, Hannah Vance, Zoe Bennett y Maya Bennett.\nMateo Navarro y Sofía Navarro son hermanos y dueños de El Faro.\nTessa Morales, Priya Nair, Caleb Sterling, señor Henderson y Liam O'Connor conservan esos nombres y funciones.\nMark Miller es el nombre canónico del exmarido de Claire para toda la trilogía. Tras su presentación, usar Mark salvo necesidad formal.\n\nCRONOLOGÍA:\nEl presente de referencia es octubre de 2024.\nOtoño de 2005: segundo curso; Claire tiene 19 años y Ethan 20.\nOctubre de 2007: Claire presenta a Mark a Ethan; hace diecisiete años; Claire tiene 21 años y Ethan 22. El flashback del capítulo 8 corresponde a este acontecimiento, no a 2005.\nLa boda de Claire fue en 2012 y Ethan no asistió. Su último encuentro en persona antes del reencuentro actual fue antes de esa boda en 2012.\nNo confundir los años universitarios con los doce años sin verse. Respetar el avance temporal posterior de la escaleta.\n\nVERIFICACIÓN OBLIGATORIA:\nEl escritor y el revisor 2A deben contrastar cada recuerdo con el acontecimiento concreto de la escaleta: fecha, años transcurridos, edades y conocimiento del POV.\nEl revisor 2B debe comprobar la naturalidad de los nombres y evitar apellidos redundantes.\nUna contradicción pendiente impide aprobar el capítulo. No conceder 10/10 por haber aplicado unas sustituciones sin revisar el texto completo.",
@@ -7456,7 +7456,7 @@
       "activeInSaga": false
     }
   ],
-  "lastSavedAt": "2026-12-22T12:00:28.903Z",
+  "lastSavedAt": "2026-12-22T12:18:51.755Z",
   "budget": {
     "limitEur": 5,
     "initialSpentEur": 4.13,

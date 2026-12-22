@@ -33,15 +33,25 @@ import {
   DRIVE_SYNC_FILENAME,
   DriveAuthExpiredError,
   DriveInsufficientScopeError,
+  createUniverseApi,
   downloadCloudBackupFile,
+  fetchUniverseIndex,
   findCloudBackupFile,
   getDriveAccessToken,
   initDriveAuth,
+  loadUniverseStateOrNull,
   shouldLoadCloudOverLocal,
   signInWithGoogleDrive,
   signOutGoogleDrive,
   uploadCloudBackupFile,
 } from './services/googleDriveSync';
+import {
+  DEFAULT_UNIVERSE_ID,
+  type CreateUniverseDto,
+  type UniverseId,
+  type UniverseIndexEntry,
+} from './types/universe';
+import { setActiveExportUniverseId } from './utils/localExportMirror';
 import type {
   AgentId,
   AgentLogEntry,
@@ -86,10 +96,14 @@ function makeLogId(): string {
 }
 
 export default function App() {
-  const [state, setState] = useState<SagaState>(() => loadSagaState());
+  const [state, setState] = useState<SagaState>(() => loadSagaState(DEFAULT_UNIVERSE_ID));
+  const [universeIndex, setUniverseIndex] = useState<UniverseIndexEntry[]>([]);
+  const [activeUniverseId, setActiveUniverseId] = useState<UniverseId>(DEFAULT_UNIVERSE_ID);
+  const [universeSwitching, setUniverseSwitching] = useState(false);
+  const [universeCreating, setUniverseCreating] = useState(false);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('phase1');
   const [phase2ChapterNum, setPhase2ChapterNum] = useState<number>(() => {
-    const initial = loadSagaState();
+    const initial = loadSagaState(DEFAULT_UNIVERSE_ID);
     return getBookValidationStats(initial.books[initial.activeBook]).nextUnlockedChapter;
   });
   const [isBusy, setIsBusy] = useState(false);
@@ -117,6 +131,7 @@ export default function App() {
   );
 
   const stateRef = useRef<SagaState>(state);
+  const activeUniverseIdRef = useRef<UniverseId>(DEFAULT_UNIVERSE_ID);
   const driveAutoSyncRef = useRef<boolean>(false);
   const pendingDriveUploadRef = useRef<{
     targetState: SagaState;
@@ -127,6 +142,7 @@ export default function App() {
   const activeOpBeforeRetryRef = useRef<string | null>(null);
   const lastLoggedRetryKeyRef = useRef<string | null>(null);
   const [quotaSnapshot, setQuotaSnapshot] = useState<FreeQuotaSnapshot | null>(null);
+  const [showLogDrawer, setShowLogDrawer] = useState(false);
 
   const refreshQuota = useCallback(async () => {
     try {
@@ -145,8 +161,27 @@ export default function App() {
 
   useEffect(() => {
     stateRef.current = state;
-    saveSagaState(state);
+    saveSagaState(state, activeUniverseIdRef.current);
   }, [state]);
+
+  useEffect(() => {
+    activeUniverseIdRef.current = activeUniverseId;
+    setActiveExportUniverseId(activeUniverseId);
+  }, [activeUniverseId]);
+
+  const refreshUniverseIndex = useCallback(async (): Promise<UniverseIndexEntry[]> => {
+    try {
+      const idx = await fetchUniverseIndex();
+      setUniverseIndex(idx.universes);
+      return idx.universes;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshUniverseIndex();
+  }, [refreshUniverseIndex]);
 
   useEffect(() => {
     driveAutoSyncRef.current = driveAutoSyncAuthorized;
@@ -204,7 +239,7 @@ export default function App() {
       };
       const next = { ...stateRef.current, logs: [full, ...stateRef.current.logs].slice(0, 250) };
       stateRef.current = next;
-      saveSagaState(next);
+      saveSagaState(next, activeUniverseIdRef.current);
       setState(next);
       return id;
     },
@@ -236,7 +271,7 @@ export default function App() {
           logs: prev.logs.map((item) => (item.id === id ? { ...item, ...patch } : item)),
         };
       stateRef.current = next;
-      saveSagaState(next);
+      saveSagaState(next, activeUniverseIdRef.current);
       setState(next);
     },
     [defaultBudgetLimitEur]
@@ -425,7 +460,7 @@ export default function App() {
 
       setDriveSyncing(true);
       try {
-        const meta = await uploadCloudBackupFile(token, nextState);
+        const meta = await uploadCloudBackupFile(token, nextState, undefined, activeUniverseIdRef.current);
         setDriveLastSyncedAt(meta.modifiedTime || new Date().toISOString());
       } catch (err) {
         if (err instanceof DriveAuthExpiredError || err instanceof DriveInsufficientScopeError) {
@@ -462,10 +497,11 @@ export default function App() {
         setDriveUserEmail(user.email || user.displayName || null);
         setDriveSyncing(true);
 
-      const existingFile = await findCloudBackupFile(accessToken);
+      const currentUniverseId = activeUniverseIdRef.current;
+      const existingFile = await findCloudBackupFile(accessToken, currentUniverseId);
 
       if (existingFile) {
-        const rawCloudJson = await downloadCloudBackupFile(accessToken, existingFile.id);
+        const rawCloudJson = await downloadCloudBackupFile(accessToken, existingFile.id, currentUniverseId);
         const cloudState = parseImportedBackupJson(rawCloudJson);
         const comparison = shouldLoadCloudOverLocal(
           stateRef.current,
@@ -490,7 +526,11 @@ export default function App() {
                 ? 'la carpeta del proyecto contenía progreso más avanzado'
                 : 'la versión en la carpeta del proyecto era más reciente';
 
-          const summary = `Sincronizado desde Carpeta del Proyecto (${DRIVE_FOLDER_NAME}${DRIVE_SYNC_FILENAME}): Libro ${cloudState.activeBook} · Mini-Libro ${p1.savedChapters}/${p1.totalChapters} · Fase 2 validados ${val.validated}/${val.total} (${reasonText}).`;
+          const targetFileLabel =
+            currentUniverseId === DEFAULT_UNIVERSE_ID
+              ? `${DRIVE_FOLDER_NAME}${DRIVE_SYNC_FILENAME}`
+              : `data/universes/${currentUniverseId}/state.json`;
+          const summary = `Sincronizado desde Carpeta del Proyecto (${targetFileLabel}): Libro ${cloudState.activeBook} · Mini-Libro ${p1.savedChapters}/${p1.totalChapters} · Fase 2 validados ${val.validated}/${val.total} (${reasonText}).`;
 
           const syncLog: AgentLogEntry = {
             id: makeLogId(),
@@ -510,7 +550,7 @@ export default function App() {
             logs: [syncLog, ...cloudState.logs].slice(0, 250),
           };
 
-          saveSagaState(hydrated);
+          saveSagaState(hydrated, currentUniverseId);
           stateRef.current = hydrated;
           setState(hydrated);
           setPhase2ChapterNum(val.nextUnlockedChapter);
@@ -633,7 +673,7 @@ export default function App() {
 
       setDriveSyncing(true);
       try {
-        const meta = await uploadCloudBackupFile(token, pending.targetState, pending.existingFileId);
+        const meta = await uploadCloudBackupFile(token, pending.targetState, pending.existingFileId, activeUniverseIdRef.current);
         setDriveLastSyncedAt(meta.modifiedTime || new Date().toISOString());
         if (enableAutoSync) {
           setDriveAutoSyncAuthorized(true);
@@ -689,6 +729,138 @@ export default function App() {
   }, []);
 
   // ---------------------------------------------------------------------------
+  // MULTI-UNIVERSE SWITCHER & CREATOR (L0/L1 index -> lazy L2 state load)
+  // ---------------------------------------------------------------------------
+  const handleSelectUniverse = useCallback(
+    async (targetId: UniverseId) => {
+      if (!targetId || targetId === activeUniverseIdRef.current || universeSwitching) return;
+      if (isBusy) {
+        setBannerError(
+          'Hay una operación editorial en curso. Espera a que termine o detenla antes de cambiar de universo.'
+        );
+        return;
+      }
+
+      const prevId = activeUniverseIdRef.current;
+      setBannerError(null);
+      setUniverseSwitching(true);
+
+      try {
+        // Persist current universe cleanly before switching (never lose unsaved work)
+        saveSagaState(stateRef.current, prevId);
+        if (driveAutoSyncRef.current) {
+          const token = getDriveAccessToken();
+          if (token) {
+            await uploadCloudBackupFile(token, stateRef.current, undefined, prevId);
+          }
+        }
+
+        // Lazy-load target universe L2 state from server (distinguishes 404 from 5xx/network errors)
+        const remote = await loadUniverseStateOrNull(targetId);
+        let nextState: SagaState;
+        let syncedAt: string | null = null;
+
+        if (remote) {
+          nextState = parseImportedBackupJson(remote.rawJson);
+          syncedAt = remote.modifiedTime || new Date().toISOString();
+        } else if (targetId === DEFAULT_UNIVERSE_ID) {
+          nextState = loadSagaState(targetId);
+        } else {
+          throw new Error(
+            `El universo «${targetId}» no tiene archivo de estado en el servidor (404). No se ha cargado ningún otro universo.`
+          );
+        }
+
+        // Update universe ref BEFORE setState so the persistence effect targets the new universe
+        activeUniverseIdRef.current = targetId;
+        setActiveExportUniverseId(targetId);
+        setActiveUniverseId(targetId);
+        saveSagaState(nextState, targetId);
+        stateRef.current = nextState;
+        setState(nextState);
+        setDocumentAudit(null);
+        setDriveLastSyncedAt(syncedAt);
+
+        const activeBookState = nextState.books[nextState.activeBook];
+        const val = getBookValidationStats(activeBookState);
+        setPhase2ChapterNum(val.nextUnlockedChapter);
+
+        if (val.allValidated) {
+          setActiveTab('phase3');
+        } else if (activeBookState.phase1Approved) {
+          setActiveTab('phase2');
+        } else {
+          setActiveTab('phase1');
+        }
+
+        const entry = universeIndex.find((u) => u.id === targetId);
+        setImportNotice(
+          `Universo activo: «${entry?.name || targetId}» (${targetId}). Datos aislados y cargados bajo demanda.`
+        );
+      } catch (err) {
+        setBannerError(
+          `No se pudo cambiar de universo sin riesgo de perder cambios: ${err instanceof Error ? err.message : String(err)}`
+        );
+      } finally {
+        setUniverseSwitching(false);
+      }
+    },
+    [isBusy, universeIndex, universeSwitching]
+  );
+
+  const handleCreateUniverse = useCallback(
+    async (dto: CreateUniverseDto) => {
+      if (isBusy) {
+        throw new Error(
+          'Hay una operación editorial en curso. Espera a que termine antes de crear otro universo.'
+        );
+      }
+      setUniverseCreating(true);
+      try {
+        // Flush previous universe cleanly BEFORE creating/entering the new one
+        const prevId = activeUniverseIdRef.current;
+        saveSagaState(stateRef.current, prevId);
+        if (driveAutoSyncRef.current) {
+          const token = getDriveAccessToken();
+          if (token) {
+            await uploadCloudBackupFile(token, stateRef.current, undefined, prevId);
+          }
+        }
+
+        const created = await createUniverseApi(dto);
+        const refreshed = await refreshUniverseIndex();
+        if (refreshed.length === 0) {
+          setUniverseIndex((prev) => [...prev, created.universe]);
+        }
+
+        const rawJson = await downloadCloudBackupFile(
+          'local-sync-token',
+          `local-sync-file:${created.universe.id}`,
+          created.universe.id
+        );
+        const freshState = parseImportedBackupJson(rawJson);
+
+        activeUniverseIdRef.current = created.universe.id;
+        setActiveExportUniverseId(created.universe.id);
+        setActiveUniverseId(created.universe.id);
+        saveSagaState(freshState, created.universe.id);
+        stateRef.current = freshState;
+        setState(freshState);
+        setDocumentAudit(null);
+        setPhase2ChapterNum(1);
+        setActiveTab('bible');
+        setDriveLastSyncedAt(new Date().toISOString());
+        setImportNotice(
+          `Universo «${created.universe.name}» (${created.universe.id}) creado con reglas editoriales universales heredadas y 0 capítulos ficticios.`
+        );
+      } finally {
+        setUniverseCreating(false);
+      }
+    },
+    [isBusy, refreshUniverseIndex]
+  );
+
+  // ---------------------------------------------------------------------------
   // STATE MUTATORS (Bible, Chronicles, Shared Universe, Backup, Feedback, Volume)
   // ---------------------------------------------------------------------------
   const handleBookChange = (bookNumber: BookNumber) => {
@@ -719,7 +891,7 @@ export default function App() {
       feedbackHistory: nextHistory,
       lastSavedAt: new Date().toISOString(),
     };
-    saveSagaState(nextState);
+    saveSagaState(nextState, activeUniverseIdRef.current);
     stateRef.current = nextState;
     setState(nextState);
     void syncToDriveIfAuthorized(nextState, 'Feedback global del editor');
@@ -747,7 +919,7 @@ export default function App() {
       },
       lastSavedAt: new Date().toISOString(),
     };
-    saveSagaState(nextState);
+    saveSagaState(nextState, activeUniverseIdRef.current);
     stateRef.current = nextState;
     setState(nextState);
     void syncToDriveIfAuthorized(nextState, `Feedback del Capítulo ${chapterNumber}`);
@@ -764,7 +936,7 @@ export default function App() {
       feedbackHistory: nextHistory,
       lastSavedAt: new Date().toISOString(),
     };
-    saveSagaState(nextState);
+    saveSagaState(nextState, activeUniverseIdRef.current);
     stateRef.current = nextState;
     setState(nextState);
     void syncToDriveIfAuthorized(nextState, 'Actualización de historial de feedback');
@@ -779,7 +951,7 @@ export default function App() {
       feedbackHistory: nextHistory,
       lastSavedAt: new Date().toISOString(),
     };
-    saveSagaState(nextState);
+    saveSagaState(nextState, activeUniverseIdRef.current);
     stateRef.current = nextState;
     setState(nextState);
     void syncToDriveIfAuthorized(nextState, 'Limpieza de historial de feedback');
@@ -843,7 +1015,7 @@ export default function App() {
       },
       lastSavedAt: now,
     };
-    saveSagaState(nextState);
+    saveSagaState(nextState, activeUniverseIdRef.current);
     stateRef.current = nextState;
     setState(nextState);
     void syncToDriveIfAuthorized(nextState, `PDF Fase 1 exportado (Feedback #${ensuredSnapshot.revisionNumber} archivado)`);
@@ -941,7 +1113,7 @@ export default function App() {
     };
 
     // Persist immediately to localStorage and sync stateRef before redirecting to main view
-    saveSagaState(hydratedState);
+    saveSagaState(hydratedState, activeUniverseIdRef.current);
     stateRef.current = hydratedState;
     setState(hydratedState);
     setPhase2ChapterNum(getBookValidationStats(activeBookState).nextUnlockedChapter);
@@ -1486,7 +1658,7 @@ export default function App() {
           },
           lastSavedAt: batchSavedAt,
         };
-        saveSagaState(afterBatchState);
+        saveSagaState(afterBatchState, activeUniverseIdRef.current);
         stateRef.current = afterBatchState;
         setState(afterBatchState);
         void syncToDriveIfAuthorized(afterBatchState, `Mini-Libro Lote ${b + 1}/${totalBatches}`);
@@ -1621,7 +1793,7 @@ export default function App() {
         },
         lastSavedAt: finalStampedAt,
       };
-      saveSagaState(finalPhase1State);
+      saveSagaState(finalPhase1State, activeUniverseIdRef.current);
       stateRef.current = finalPhase1State;
       setState(finalPhase1State);
       void syncToDriveIfAuthorized(finalPhase1State, `Certificación Final Fase 1 (Libro ${bn})`);
@@ -1867,7 +2039,7 @@ export default function App() {
       },
       lastSavedAt: new Date().toISOString(),
     };
-    saveSagaState(approvedState);
+    saveSagaState(approvedState, activeUniverseIdRef.current);
     stateRef.current = approvedState;
     setState(approvedState);
     setPhase2ChapterNum(getBookValidationStats(approvedState.books[bn]).nextUnlockedChapter);
@@ -2003,7 +2175,7 @@ export default function App() {
         },
         lastSavedAt: new Date().toISOString(),
       };
-      saveSagaState(afterOutlineState);
+      saveSagaState(afterOutlineState, activeUniverseIdRef.current);
       stateRef.current = afterOutlineState;
       setState(afterOutlineState);
 
@@ -2073,7 +2245,7 @@ export default function App() {
         },
         lastSavedAt: new Date().toISOString(),
       };
-      saveSagaState(afterAuditState);
+      saveSagaState(afterAuditState, activeUniverseIdRef.current);
       stateRef.current = afterAuditState;
       setState(afterAuditState);
 
@@ -2225,10 +2397,10 @@ export default function App() {
         } }, lastSavedAt: new Date().toISOString(),
       };
       stateRef.current = next;
-      saveSagaState(next);
+      saveSagaState(next, activeUniverseIdRef.current);
       setState(next);
       // Sequential durable checkpoints; a quota error never discards a completed writer/reviewer.
-      await uploadCloudBackupFile('local-sync-token', next);
+      await uploadCloudBackupFile('local-sync-token', next, undefined, activeUniverseIdRef.current);
     };
     const result = await runChapterPipeline(initial, {
       signal, save, maxRounds: options?.reviewOnly ? 1 : Math.max(initial.round, maxChapterRounds) as 1 | 2,
@@ -2281,7 +2453,7 @@ export default function App() {
           model: 'gemini-3.1-flash-lite', status: 'running', iteration: round,
           message: reviewer === '2A' ? 'Revisando continuidad, fechas, POV y ética.' : 'Revisando voz, diálogos, ritmo y calidad literaria de forma independiente.' });
         try {
-          const response = await editorialApi.reviewManuscript({ bible: source.bible, chronicles,
+          const response = await editorialApi.reviewManuscript({ universeId: activeUniverseIdRef.current, bible: source.bible, chronicles,
             bookNumber: bn, bookTitle: book.title, chapterNumber, chapterTitle: chapter.title,
             pov: chapter.pov, reviewer, chapterText: text, continuityContext, editorNotes, chapterFeedback,
             literalVerification: initial.mode === 'literal' ? {
@@ -2311,8 +2483,8 @@ export default function App() {
         books: { ...current.books, [bn]: { ...current.books[bn],
           chapters: current.books[bn].chapters.map(c => c.number === chapterNumber &&
             c.chapterFeedback?.trim() === currentFeedback.trim() ? { ...c, chapterFeedback: '' } : c) } } };
-      stateRef.current = next; saveSagaState(next); setState(next);
-      await uploadCloudBackupFile('local-sync-token', next);
+      stateRef.current = next; saveSagaState(next, activeUniverseIdRef.current); setState(next);
+      await uploadCloudBackupFile('local-sync-token', next, undefined, activeUniverseIdRef.current);
     }
     const totalTokens = result.calls.reduce((sum, c) => sum + (c.usage?.totalTokens || 0), 0);
     const estimatedCost = result.calls.reduce((sum, c) => sum + calculateUsageCostEur(c.usage), 0);
@@ -2386,8 +2558,8 @@ export default function App() {
           const next: SagaState = { ...current, books: { ...current.books, [bn]: {
             ...current.books[bn], globalContinuityCheckpoints: checkpoints,
           } }, lastSavedAt: new Date().toISOString() };
-          stateRef.current = next; saveSagaState(next); setState(next);
-          await uploadCloudBackupFile('local-sync-token', next);
+          stateRef.current = next; saveSagaState(next, activeUniverseIdRef.current); setState(next);
+          await uploadCloudBackupFile('local-sync-token', next, undefined, activeUniverseIdRef.current);
         },
       });
       setImportNotice(result.cached
@@ -2507,7 +2679,7 @@ export default function App() {
       },
       lastSavedAt: now,
     };
-    saveSagaState(preSavedState);
+    saveSagaState(preSavedState, activeUniverseIdRef.current);
     stateRef.current = preSavedState;
     setState(preSavedState);
 
@@ -2574,7 +2746,7 @@ export default function App() {
       lastSavedAt: now,
     };
 
-    saveSagaState(validatedState);
+    saveSagaState(validatedState, activeUniverseIdRef.current);
     stateRef.current = validatedState;
     setState(validatedState);
     void syncToDriveIfAuthorized(validatedState, `Capítulo ${chapterNumber} validado`);
@@ -2948,7 +3120,7 @@ export default function App() {
         },
         lastSavedAt: new Date().toISOString(),
       };
-      saveSagaState(closedState);
+      saveSagaState(closedState, activeUniverseIdRef.current);
       stateRef.current = closedState;
       setState(closedState);
       void syncToDriveIfAuthorized(closedState, `Cierre y Crónica del Libro ${bn}`);
@@ -2989,7 +3161,7 @@ export default function App() {
       },
       lastSavedAt: new Date().toISOString(),
     };
-    saveSagaState(nextState);
+    saveSagaState(nextState, activeUniverseIdRef.current);
     stateRef.current = nextState;
     setState(nextState);
     void syncToDriveIfAuthorized(nextState, `Ensamblaje Final (Libro ${bn})`);
@@ -3075,7 +3247,7 @@ export default function App() {
       budget: nextBudget,
       lastSavedAt: new Date().toISOString(),
     };
-    saveSagaState(nextState);
+    saveSagaState(nextState, activeUniverseIdRef.current);
     stateRef.current = nextState;
     setState(nextState);
     void syncToDriveIfAuthorized(nextState, 'Configuración de Crédito API');
@@ -3087,84 +3259,99 @@ export default function App() {
   const bibleChars = state.bible.length;
 
   return (
-    <div className="min-h-screen bg-[#0B0C0E] text-[#E8E6E1] flex flex-col">
-      <TopBar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        activeBook={state.activeBook}
-        onBookChange={handleBookChange}
-        books={state.books}
-        chronicles={state.chronicles}
-        onExportBackup={handleExportBackup}
-        drive={{
-          connected: driveConnected,
-          connecting: driveConnecting,
-          syncing: driveSyncing,
-          userEmail: driveUserEmail,
-          lastSyncedAt: driveLastSyncedAt,
-          autoSyncEnabled: driveAutoSyncAuthorized,
-          onConnect: () => void handleConnectGoogleDrive(false),
-          onReconnect: () => void handleReconnectDrivePermissions(),
-          onManualSave: handleManualSaveDrive,
-          onDisconnect: handleDisconnectGoogleDrive,
-        }}
-        budget={{
-          apiKeyReady,
-          summary: budgetSummary,
-          onUpdateBudget: handleUpdateBudget,
-        }}
-      />
+    <div className="min-h-screen text-[#0f172a] relative overflow-x-hidden">
+      {/* Subtle Frost Glassmorphism ambient corner orbs */}
+      <div className="bg-orb-top-left" aria-hidden="true" />
+      <div className="bg-orb-bottom-right" aria-hidden="true" />
 
-      {/* Main Editorial Studio Grid: Workbench + Right Live Agent Console */}
-      <div className="flex-1 flex flex-col xl:flex-row max-w-[1680px] w-full mx-auto">
-        <main className="flex-1 min-w-0 px-6 py-7">
-          <FreeQuotaPanel isBusy={isBusy} quota={quotaSnapshot} onRefresh={refreshQuota} />
-          {importNotice && (
-            <div
-              role="status"
-              className="mb-6 px-4 py-3 rounded-md bg-[#0F2119] border border-[#246646] text-xs text-[#A7F3D0] flex items-center justify-between gap-4"
-            >
-              <span className="font-medium leading-relaxed">{importNotice}</span>
-              <button
-                type="button"
-                onClick={() => setImportNotice(null)}
-                className="underline text-[11px] shrink-0 text-[#6EE7B7] hover:text-white cursor-pointer"
+      <div className="app-shell frost-scope relative z-10 px-4 sm:px-6 py-5">
+        <TopBar
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          activeBook={state.activeBook}
+          onBookChange={handleBookChange}
+          books={state.books}
+          chronicles={state.chronicles}
+          onExportBackup={handleExportBackup}
+          drive={{
+            connected: driveConnected,
+            connecting: driveConnecting,
+            syncing: driveSyncing,
+            userEmail: driveUserEmail,
+            lastSyncedAt: driveLastSyncedAt,
+            autoSyncEnabled: driveAutoSyncAuthorized,
+            onConnect: () => void handleConnectGoogleDrive(false),
+            onReconnect: () => void handleReconnectDrivePermissions(),
+            onManualSave: handleManualSaveDrive,
+            onDisconnect: handleDisconnectGoogleDrive,
+          }}
+          budget={{
+            apiKeyReady,
+            summary: budgetSummary,
+            onUpdateBudget: handleUpdateBudget,
+          }}
+          universe={{
+            activeUniverseId,
+            universes: universeIndex,
+            switching: universeSwitching,
+            creating: universeCreating,
+            onSelectUniverse: (id) => void handleSelectUniverse(id),
+            onCreateUniverse: handleCreateUniverse,
+          }}
+        />
+
+        {/* Main Editorial Studio — 100% Centered Single-Axis Workspace */}
+        <div className="flex-1 w-full">
+          <main className="w-full max-w-[1160px] mx-auto min-w-0">
+            {activeTab !== 'phase2' && (
+              <FreeQuotaPanel isBusy={isBusy} quota={quotaSnapshot} onRefresh={refreshQuota} />
+            )}
+            {importNotice && (
+              <div
+                role="status"
+                className="mb-6 px-5 py-3.5 rounded-[18px] bg-[#10b981]/12 backdrop-blur-xl border border-[#10b981]/30 text-xs text-[#047857] flex items-center justify-between gap-4 shadow-sm"
               >
-                Ocultar
-              </button>
-            </div>
-          )}
-
-          {bannerError && (
-            <div
-              role="alert"
-              className="mb-6 px-4 py-3 rounded-md bg-[#231216] border border-[#5E2430] text-xs text-[#F7B2BE] flex flex-wrap items-center justify-between gap-3"
-            >
-              <span className="leading-relaxed">{bannerError}</span>
-              <div className="flex items-center gap-3 shrink-0">
-                {drivePermissionError && (
-                  <button
-                    type="button"
-                    disabled={driveConnecting}
-                    onClick={() => void handleReconnectDrivePermissions()}
-                    className="px-2.5 py-1 text-[11px] font-semibold text-[#0B0C0E] bg-[#D4A359] hover:bg-[#E2B56E] disabled:opacity-60 rounded transition-colors cursor-pointer"
-                  >
-                    Reconectar / Cambiar permisos Drive
-                  </button>
-                )}
+                <span className="font-medium leading-relaxed">{importNotice}</span>
                 <button
                   type="button"
-                  onClick={() => {
-                    setBannerError(null);
-                    setDrivePermissionError(false);
-                  }}
-                  className="underline text-[11px] shrink-0 cursor-pointer"
+                  onClick={() => setImportNotice(null)}
+                  className="underline text-[11px] shrink-0 text-[#065f46] hover:text-[#0f172a] cursor-pointer"
                 >
                   Ocultar
                 </button>
               </div>
-            </div>
-          )}
+            )}
+
+            {bannerError && (
+              <div
+                role="alert"
+                className="mb-6 px-5 py-3.5 rounded-[18px] bg-[#ef4444]/12 backdrop-blur-xl border border-[#ef4444]/30 text-xs text-[#b91c1c] flex flex-wrap items-center justify-between gap-3 shadow-sm"
+              >
+                <span className="leading-relaxed font-medium">{bannerError}</span>
+                <div className="flex items-center gap-3 shrink-0">
+                  {drivePermissionError && (
+                    <button
+                      type="button"
+                      disabled={driveConnecting}
+                      onClick={() => void handleReconnectDrivePermissions()}
+                      className="px-3 py-1.5 text-[11px] font-semibold text-white bg-[#0ea5e9] hover:bg-[#0284c7] disabled:opacity-60 rounded-full transition-colors cursor-pointer"
+                    >
+                      Reconectar / Cambiar permisos Drive
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBannerError(null);
+                      setDrivePermissionError(false);
+                    }}
+                    className="underline text-[11px] shrink-0 cursor-pointer"
+                  >
+                    Ocultar
+                  </button>
+                </div>
+              </div>
+            )}
 
           {activeTab === 'bible' && (
             <BibleChroniclesView
@@ -3210,9 +3397,6 @@ export default function App() {
           )}
 
           {activeTab === 'phase2' && (
-            <>
-            <GlobalContinuityPanel state={state} isBusy={isBusy} onReview={handleReviewGlobalContinuity}
-              onAuditDocuments={handleAuditDocuments} documentAudit={documentAudit} />
             <Phase2ProductionView
               book={currentBook}
               isBusy={isBusy}
@@ -3223,6 +3407,16 @@ export default function App() {
               remainingEur={budgetSummary.remainingEur}
               apiKeyReady={apiKeyReady}
               quotaSnapshot={quotaSnapshot}
+              quotaPanel={<FreeQuotaPanel isBusy={isBusy} quota={quotaSnapshot} onRefresh={refreshQuota} />}
+              globalContinuityPanel={
+                <GlobalContinuityPanel
+                  state={state}
+                  isBusy={isBusy}
+                  onReview={handleReviewGlobalContinuity}
+                  onAuditDocuments={handleAuditDocuments}
+                  documentAudit={documentAudit}
+                />
+              }
               selectedChapterNumber={phase2ChapterNum}
               maxChapterRounds={maxChapterRounds}
               onChangeMaxChapterRounds={setMaxChapterRounds}
@@ -3244,7 +3438,6 @@ export default function App() {
               onReviewGlobalDocuments={handleReviewGlobalContinuity}
               onUpdateChapterText={handleUpdateChapterText}
             />
-            </>
           )}
 
           {activeTab === 'phase3' && (
@@ -3262,6 +3455,7 @@ export default function App() {
 
           {activeTab === 'export' && (
             <ExportAndCloseView
+              universeId={activeUniverseId}
               book={currentBook}
               chronicle={state.chronicles[state.activeBook]}
               bookSeeds={state.sharedUniverseSeeds.filter((s) =>
@@ -3280,17 +3474,57 @@ export default function App() {
             />
           )}
         </main>
-
-        <AgentLogPanel
-          logs={state.logs}
-          activeBook={state.activeBook}
-          isBusy={isBusy}
-          activeOperationLabel={activeOpLabel}
-          budgetSummary={budgetSummary}
-          onStopOperation={handleStopOperation}
-          onClearLogs={() => setState((prev) => ({ ...prev, logs: [] }))}
-        />
+        </div>
       </div>
+
+      {/* Floating Pill Toggle for Collapsible Agent Activity Drawer */}
+      <button
+        type="button"
+        onClick={() => setShowLogDrawer((v) => !v)}
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold text-[#0f172a] bg-white/88 hover:bg-white border border-white/90 shadow-lg backdrop-blur-xl transition-all cursor-pointer"
+        title="Abrir o cerrar el registro de actividad de los agentes"
+      >
+        <span
+          className={`w-2 h-2 rounded-full ${
+            isBusy ? 'bg-[#0ea5e9] animate-pulse' : 'bg-[#10b981]'
+          }`}
+        />
+        <span>{showLogDrawer ? 'Cerrar registro' : `Actividad · ${state.logs.length}`}</span>
+      </button>
+
+      {showLogDrawer && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-900/20 backdrop-blur-[2px]"
+          onClick={() => setShowLogDrawer(false)}
+        >
+          <div
+            className="w-full max-w-[420px] h-full overflow-y-auto bg-[#f8fafc]/92 backdrop-blur-2xl border-l border-white/90 shadow-2xl p-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80">
+              <span className="text-xs font-mono font-semibold text-[#0f172a]">
+                Registro de Agentes ({state.logs.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowLogDrawer(false)}
+                className="px-3 py-1 rounded-full text-[11px] font-semibold text-[#475569] hover:text-[#0f172a] bg-white/80 border border-slate-200 cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+            <AgentLogPanel
+              logs={state.logs}
+              activeBook={state.activeBook}
+              isBusy={isBusy}
+              activeOperationLabel={activeOpLabel}
+              budgetSummary={budgetSummary}
+              onStopOperation={handleStopOperation}
+              onClearLogs={() => setState((prev) => ({ ...prev, logs: [] }))}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Explicit Confirmation Modal before creating or updating Google Drive cloud file */}
       <DriveConfirmModal

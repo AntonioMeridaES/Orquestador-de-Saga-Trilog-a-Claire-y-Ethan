@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -13,7 +14,8 @@ import { validateGlobalBatch, normalizeGlobalReport, MAX_GLOBAL_LEDGER_CHARS, ty
 import { auditDocuments, manuscriptBody, flatText } from './server/documentAudit';
 import { formatProviderFailure } from './server/apiErrors';
 import { writeWithRevisionFallback } from './server/revisionWriter';
-import { stateRevision, canSaveRevision } from './server/stateRevision';
+import { UniverseRepository, UniverseError, assertValidUniverseId } from './server/universeRepository';
+import { DEFAULT_UNIVERSE_ID } from './src/types/universe';
 import { REVIEW_CATEGORIES, localEditorialIssues, validateEditorialChecks, enforceEditorialChecks, evidenceIndex } from './src/services/editorialControls';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -433,50 +435,313 @@ async function startServer() {
   });
 
   // ---------------------------------------------------------------------------
-  // SINCRONIZACIÓN LOCAL EN CARPETA DEL PROYECTO (data/)
+  // MOTOR MULTI-UNIVERSO + SINCRONIZACIÓN LOCAL (data/universes/ & libros/)
   // ---------------------------------------------------------------------------
-  const LOCAL_SYNC_DIR = path.join(process.cwd(), 'data');
-  const LOCAL_SYNC_FILE = path.join(LOCAL_SYNC_DIR, 'orquestador_saga_claire_y_ethan_cloud.json');
+  const universeRepo = new UniverseRepository(process.cwd());
+  universeRepo.ensureMigrated();
+
+  const resolveUniverseIdParam = (raw: unknown): string => {
+    if (raw === undefined) return DEFAULT_UNIVERSE_ID;
+    if (typeof raw !== 'string') {
+      throw new UniverseError(400, 'El parámetro universeId debe ser una cadena de texto válida.');
+    }
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      throw new UniverseError(400, 'El parámetro universeId no puede estar vacío.');
+    }
+    return assertValidUniverseId(trimmed);
+  };
+
+  const atomicWriteFile = (targetPath: string, data: Buffer | string, encoding?: BufferEncoding): void => {
+    const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${randomUUID()}.tmp`;
+    try {
+      if (encoding) {
+        fs.writeFileSync(tmpPath, data as string, encoding);
+      } else {
+        fs.writeFileSync(tmpPath, data);
+      }
+      fs.renameSync(tmpPath, targetPath);
+    } catch (err) {
+      try {
+        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+      } catch (cleanupErr) {
+        console.warn('[Server] No se pudo limpiar el temporal:', cleanupErr instanceof Error ? cleanupErr.message : cleanupErr);
+      }
+      throw err;
+    }
+  };
+
+  app.get('/api/universes', (_req, res) => {
+    try {
+      const index = universeRepo.listIndex();
+      res.json({ ok: true, ...index });
+    } catch (err) {
+      if (err instanceof UniverseError) {
+        res.status(err.status).json({ ok: false, error: err.message });
+        return;
+      }
+      res.status(500).json({ ok: false, error: 'No se pudo leer el índice de universos.' });
+    }
+  });
+
+  app.post('/api/universes', (req, res) => {
+    try {
+      const created = universeRepo.createUniverse(req.body);
+      res.status(201).json({
+        ok: true,
+        universe: created.entry,
+        revision: created.revision,
+      });
+    } catch (err) {
+      if (err instanceof UniverseError) {
+        res.status(err.status).json({ ok: false, error: err.message });
+        return;
+      }
+      res.status(500).json({ ok: false, error: 'No se pudo crear el nuevo universo.' });
+    }
+  });
 
   app.post('/api/export/save-local', (req, res) => {
     try {
-      const rawName = typeof req.body?.filename === 'string' ? path.basename(req.body.filename.trim()) : '';
+      const universeId = universeRepo.assertUniverseExists(resolveUniverseIdParam(req.body?.universeId));
+      const rawInput = typeof req.body?.filename === 'string' ? req.body.filename.trim() : '';
       const base64 = typeof req.body?.base64 === 'string' ? req.body.base64 : '';
-      if (!rawName || !base64 || !/\.(docx|pdf)$/i.test(rawName)) {
+      if (
+        !rawInput ||
+        !base64 ||
+        rawInput.includes('..') ||
+        rawInput.includes('/') ||
+        rawInput.includes('\\') ||
+        rawInput.startsWith('.') ||
+        !/^[a-z0-9._-]+\.(docx|pdf|epub)$/i.test(rawInput)
+      ) {
         res.status(400).json({ error: 'Nombre de archivo o contenido inválido.' });
         return;
       }
+      const rawName = path.basename(rawInput);
       const bookMatch = rawName.match(/libro-(\d+)/i);
-      const bookNum = bookMatch ? Number(bookMatch[1]) : 1;
+      const bookNum = bookMatch ? Math.min(99, Math.max(1, Number(bookMatch[1]))) : 1;
       const isChapter = /capitulo-\d+/i.test(rawName);
+      const librosRoot = universeRepo.getLibrosRoot(universeId);
       const targetDir = isChapter
-        ? path.join(process.cwd(), 'libros', `libro-${bookNum}`, 'capitulos')
-        : path.join(process.cwd(), 'libros', `libro-${bookNum}`);
+        ? path.resolve(librosRoot, `libro-${bookNum}`, 'capitulos')
+        : path.resolve(librosRoot, `libro-${bookNum}`);
+      const targetPath = path.resolve(targetDir, rawName);
+      if (!targetPath.startsWith(librosRoot + path.sep)) {
+        res.status(400).json({ error: 'Ruta de destino fuera del directorio permitido.' });
+        return;
+      }
+      const buffer = Buffer.from(base64, 'base64');
+      if (buffer.length === 0) {
+        res.status(400).json({ error: 'El archivo exportado está vacío.' });
+        return;
+      }
       fs.mkdirSync(targetDir, { recursive: true });
-      const targetPath = path.join(targetDir, rawName);
-      fs.writeFileSync(targetPath, Buffer.from(base64, 'base64'));
-      res.json({ ok: true, path: path.relative(process.cwd(), targetPath).replace(/\\/g, '/') });
+      atomicWriteFile(targetPath, buffer);
+      res.json({ ok: true, universeId, path: path.relative(process.cwd(), targetPath).replace(/\\/g, '/') });
     } catch (err) {
+      if (err instanceof UniverseError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
       res.status(500).json({ error: err instanceof Error ? err.message : 'No se pudo guardar el archivo en libros/.' });
     }
   });
 
-  app.get('/api/sync/state', (_req, res) => {
+  // ---------------------------------------------------------------------------
+  // CONCEPT ART LOCAL API (L1 strict path & DTO validation)
+  // ---------------------------------------------------------------------------
+  const CONCEPT_ART_FILENAME_RE = /^[a-z0-9._-]+\.(png|jpg|jpeg|webp)$/;
+
+  const isSafeConceptArtFilename = (raw: unknown): raw is string => {
+    if (typeof raw !== 'string') return false;
+    const trimmed = raw.trim();
+    if (
+      !trimmed ||
+      trimmed.startsWith('.') ||
+      trimmed.includes('..') ||
+      trimmed.includes('/') ||
+      trimmed.includes('\\')
+    ) {
+      return false;
+    }
+    return CONCEPT_ART_FILENAME_RE.test(trimmed);
+  };
+
+  app.get('/api/concept-art/list', (req, res) => {
     try {
-      if (!fs.existsSync(LOCAL_SYNC_FILE)) {
+      const universeId = universeRepo.assertUniverseExists(resolveUniverseIdParam(req.query.universeId));
+      const bookNumber = Number(req.query.bookNumber ?? 1);
+      if (!Number.isInteger(bookNumber) || bookNumber < 1 || bookNumber > 99) {
+        res.status(400).json({ error: 'Número de libro inválido.' });
+        return;
+      }
+      const librosRoot = universeRepo.getLibrosRoot(universeId);
+      const conceptArtDir = path.resolve(librosRoot, `libro-${bookNumber}`, 'concept-art');
+      const metaPath = path.resolve(conceptArtDir, 'metadata.json');
+      if (!fs.existsSync(metaPath)) {
+        res.json({ ok: true, universeId, bookNumber, items: [] });
+        return;
+      }
+      const raw = fs.readFileSync(metaPath, 'utf-8');
+      const parsed = JSON.parse(raw);
+      const items = Array.isArray(parsed?.items) ? parsed.items : [];
+      res.json({ ok: true, universeId, bookNumber, items });
+    } catch (err) {
+      if (err instanceof UniverseError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(500).json({ error: 'No se pudo leer la lista de Concept Art.' });
+    }
+  });
+
+  app.get('/api/concept-art/file', (req, res) => {
+    try {
+      const universeId = universeRepo.assertUniverseExists(resolveUniverseIdParam(req.query.universeId));
+      const bookNumber = Number(req.query.bookNumber ?? 1);
+      const filename = req.query.filename;
+      if (!Number.isInteger(bookNumber) || bookNumber < 1 || bookNumber > 99) {
+        res.status(400).json({ error: 'Número de libro inválido.' });
+        return;
+      }
+      if (!isSafeConceptArtFilename(filename)) {
+        res.status(400).json({ error: 'Nombre de archivo de Concept Art inválido.' });
+        return;
+      }
+      const librosRoot = universeRepo.getLibrosRoot(universeId);
+      const conceptArtDir = path.resolve(librosRoot, `libro-${bookNumber}`, 'concept-art');
+      const targetPath = path.resolve(conceptArtDir, path.basename(filename.trim()));
+      if (
+        !targetPath.startsWith(conceptArtDir + path.sep) ||
+        !fs.existsSync(targetPath) ||
+        !fs.statSync(targetPath).isFile()
+      ) {
+        res.status(404).json({ error: 'Archivo de Concept Art no encontrado.' });
+        return;
+      }
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.sendFile(targetPath);
+    } catch (err) {
+      if (err instanceof UniverseError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(500).json({ error: 'No se pudo servir el archivo de Concept Art.' });
+    }
+  });
+
+  app.post('/api/concept-art/save', (req, res) => {
+    try {
+      const universeId = universeRepo.assertUniverseExists(resolveUniverseIdParam(req.body?.universeId));
+      const bookNumber = Number(req.body?.bookNumber);
+      const rawFilename = req.body?.filename;
+      const rawBase64 = typeof req.body?.base64 === 'string' ? req.body.base64.trim() : '';
+      const rawPrompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim().normalize('NFC') : '';
+
+      if (!Number.isInteger(bookNumber) || bookNumber < 1 || bookNumber > 99) {
+        res.status(400).json({ error: 'Número de libro inválido.' });
+        return;
+      }
+      if (!isSafeConceptArtFilename(rawFilename)) {
+        res.status(400).json({ error: 'Nombre de archivo inválido. Usa solo [a-z0-9._-] y extensión .png, .jpg, .jpeg o .webp.' });
+        return;
+      }
+      if (!rawBase64) {
+        res.status(400).json({ error: 'Contenido base64 vacío.' });
+        return;
+      }
+
+      const cleanBase64 = rawBase64.replace(/^data:image\/[a-z0-9+.-]+;base64,/i, '');
+      const buffer = Buffer.from(cleanBase64, 'base64');
+      if (buffer.length === 0 || buffer.length > 15 * 1024 * 1024) {
+        res.status(400).json({ error: 'Imagen vacía o superior a 15 MB.' });
+        return;
+      }
+
+      const safeFilename = path.basename(rawFilename.trim());
+      const librosRoot = universeRepo.getLibrosRoot(universeId);
+      const conceptArtDir = path.resolve(librosRoot, `libro-${bookNumber}`, 'concept-art');
+      const targetPath = path.resolve(conceptArtDir, safeFilename);
+      if (!targetPath.startsWith(conceptArtDir + path.sep)) {
+        res.status(400).json({ error: 'Ruta de destino fuera del directorio permitido.' });
+        return;
+      }
+
+      fs.mkdirSync(conceptArtDir, { recursive: true });
+      atomicWriteFile(targetPath, buffer);
+
+      const metaPath = path.resolve(conceptArtDir, 'metadata.json');
+      let existingItems: Array<{
+        filename: string;
+        bookNumber: number;
+        prompt: string;
+        sizeBytes: number;
+        updatedAt: string;
+      }> = [];
+      if (fs.existsSync(metaPath)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf-8'));
+          if (Array.isArray(parsed?.items)) existingItems = parsed.items;
+        } catch {
+          existingItems = [];
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      const entry = {
+        filename: safeFilename,
+        bookNumber,
+        prompt: rawPrompt.slice(0, 2000),
+        sizeBytes: buffer.length,
+        updatedAt: nowIso,
+      };
+      const updatedItems = [
+        entry,
+        ...existingItems.filter((item) => item?.filename !== safeFilename),
+      ];
+
+      atomicWriteFile(
+        metaPath,
+        JSON.stringify({ bookNumber, updatedAt: nowIso, items: updatedItems }, null, 2),
+        'utf-8'
+      );
+
+      res.json({
+        ok: true,
+        universeId,
+        item: entry,
+        path: path.relative(process.cwd(), targetPath).replace(/\\/g, '/'),
+      });
+    } catch (err) {
+      if (err instanceof UniverseError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(500).json({ error: 'No se pudo guardar el Concept Art.' });
+    }
+  });
+
+  app.get('/api/sync/state', (req, res) => {
+    try {
+      const universeId = resolveUniverseIdParam(req.query.universeId);
+      const loaded = universeRepo.getState(universeId);
+      if (!loaded) {
         res.status(404).json({ ok: false, error: 'No existe archivo de sincronización local.' });
         return;
       }
-      const raw = fs.readFileSync(LOCAL_SYNC_FILE, 'utf-8');
-      const state = JSON.parse(raw);
-      const stats = fs.statSync(LOCAL_SYNC_FILE);
       res.json({
         ok: true,
-        state,
-        revision: stateRevision(raw),
-        modifiedTime: stats.mtime.toISOString(),
+        universeId: loaded.universeId,
+        state: loaded.state,
+        revision: loaded.revision,
+        modifiedTime: loaded.modifiedTime,
       });
     } catch (err) {
+      if (err instanceof UniverseError) {
+        res.status(err.status).json({ ok: false, error: err.message });
+        return;
+      }
       res.status(500).json({
         ok: false,
         error: err instanceof Error ? err.message : 'Error leyendo el estado local.',
@@ -486,82 +751,54 @@ async function startServer() {
 
   app.post('/api/sync/state', (req, res) => {
     try {
-      const payload = req.body?.state ?? req.body;
-      if (!payload || typeof payload !== 'object') {
+      const rawBody = req.body;
+      if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
         res.status(400).json({ ok: false, error: 'Payload de estado inválido.' });
         return;
       }
-      const currentRaw = fs.existsSync(LOCAL_SYNC_FILE) ? fs.readFileSync(LOCAL_SYNC_FILE, 'utf-8') : null;
-      if (!canSaveRevision(currentRaw === null ? null : stateRevision(currentRaw), req.body?.baseRevision)) {
-        res.status(409).json({ ok: false, error: 'El proyecto ha cambiado desde que abriste esta página. Se ha bloqueado el guardado para proteger capítulos y directrices. Conserva cualquier feedback pendiente y pulsa «Recargar del Proyecto» antes de continuar.' });
+      const hasBodyId = Object.hasOwn(rawBody, 'universeId') && rawBody.universeId !== undefined;
+      const hasQueryId = req.query.universeId !== undefined;
+      const bodyUniverseId = hasBodyId ? resolveUniverseIdParam(rawBody.universeId) : undefined;
+      const queryUniverseId = hasQueryId ? resolveUniverseIdParam(req.query.universeId) : undefined;
+      if (
+        bodyUniverseId !== undefined &&
+        queryUniverseId !== undefined &&
+        bodyUniverseId !== queryUniverseId
+      ) {
+        res.status(400).json({ ok: false, error: 'universeId en query y body no coinciden.' });
         return;
       }
-      if (!fs.existsSync(LOCAL_SYNC_DIR)) {
-        fs.mkdirSync(LOCAL_SYNC_DIR, { recursive: true });
+      const universeId = bodyUniverseId ?? queryUniverseId ?? DEFAULT_UNIVERSE_ID;
+
+      let payload: unknown;
+      if (Object.hasOwn(rawBody, 'state')) {
+        payload = rawBody.state;
+      } else {
+        const keys = Object.keys(rawBody);
+        const onlyEnvelopeKeys =
+          keys.length > 0 && keys.every((k) => k === 'universeId' || k === 'baseRevision');
+        payload = onlyEnvelopeKeys ? null : rawBody;
       }
-      const savedRaw = JSON.stringify(payload, null, 2);
-      fs.writeFileSync(LOCAL_SYNC_FILE + '.tmp', savedRaw, 'utf-8');
-      fs.renameSync(LOCAL_SYNC_FILE + '.tmp', LOCAL_SYNC_FILE);
-
-      // Espejar automáticamente en libros/libro-X/escaleta.md y capitulos/cap-XX.md
-      try {
-        const booksObj = (payload as { books?: Record<string, any> }).books || {};
-        for (const bookNum of ['1', '2', '3']) {
-          const book = booksObj[bookNum];
-          if (!book) continue;
-          const bookDir = path.join(process.cwd(), 'libros', `libro-${bookNum}`);
-          const capsDir = path.join(bookDir, 'capitulos');
-          fs.mkdirSync(capsDir, { recursive: true });
-          const escaletaLines = [
-            `# Libro ${bookNum}: ${book.title || ''}`,
-            book.subtitle ? `_${book.subtitle}_` : '',
-            '',
-            book.miniBookOverviewEs ? `## Mini-Libro / Visión General\n${book.miniBookOverviewEs}\n` : '',
-            '## Escaleta de Capítulos',
-            ...(book.chapters || []).map((ch: any) =>
-              `### Capítulo ${String(ch.number).padStart(2, '0')} · ${ch.title} (POV: ${ch.pov})\n- **Plano temporal:** ${ch.timePlane}\n- **Meta palabras:** ${ch.targetWords}\n- **Sinopsis:** ${ch.synopsis}\n- **Microhistoria:** ${ch.microStory}\n- **Semilla:** ${ch.foreshadowingSeed}\n${ch.parallelCharacterNote ? `- **Personaje paralelo:** ${ch.parallelCharacterNote}\n` : ''}`
-            ),
-          ].filter(Boolean);
-          fs.writeFileSync(path.join(bookDir, 'escaleta.md'), escaletaLines.join('\n'), 'utf-8');
-          for (const ch of book.chapters || []) {
-            const esText = ch.versions?.ES?.text?.trim();
-            if (esText) {
-              const numStr = String(ch.number).padStart(2, '0');
-              const header = `# Capítulo ${numStr}: ${ch.title}\n**POV:** ${ch.pov} | **Plano:** ${ch.timePlane}\n\n---\n\n`;
-              fs.writeFileSync(path.join(capsDir, `cap-${numStr}.md`), header + esText, 'utf-8');
-            }
-          }
-        }
-
-        // Documentar historial permanente de feedback en libros/feedback-aplicado.md
-        const fbHistory = (payload as { feedbackHistory?: Array<any> }).feedbackHistory;
-        if (Array.isArray(fbHistory) && fbHistory.length > 0) {
-          fs.mkdirSync(path.join(process.cwd(), 'libros'), { recursive: true });
-          const fbLines = [
-            '# Historial Permanente de Feedback Editorial',
-            '',
-            ...fbHistory.map((fb: any, idx: number) => {
-              const target =
-                fb.scope === 'chapter'
-                  ? `Libro ${fb.bookNumber} · Capítulo ${String(fb.chapterNumber).padStart(2, '0')}`
-                  : `Libro ${fb.bookNumber} · Global`;
-              const status = fb.appliedAt ? `Aplicado (${fb.appliedAt})` : `Guardado (${fb.savedAt || ''})`;
-              return `## ${idx + 1}. ${target} — ${status}\n\n${(fb.text || '').trim()}\n`;
-            }),
-          ];
-          fs.writeFileSync(path.join(process.cwd(), 'libros', 'feedback-aplicado.md'), fbLines.join('\n'), 'utf-8');
-        }
-      } catch {
-        // No bloquear el guardado principal si falla el espejo en libros/
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        res.status(400).json({ ok: false, error: 'Payload de estado inválido o ausente.' });
+        return;
       }
-
-      const stats = fs.statSync(LOCAL_SYNC_FILE);
+      const saved = universeRepo.saveState(
+        universeId,
+        payload as Parameters<typeof universeRepo.saveState>[1],
+        rawBody.baseRevision
+      );
       res.json({
         ok: true,
-        revision: stateRevision(savedRaw),
-        modifiedTime: stats.mtime.toISOString(),
+        universeId: saved.universeId,
+        revision: saved.revision,
+        modifiedTime: saved.modifiedTime,
       });
     } catch (err) {
+      if (err instanceof UniverseError) {
+        res.status(err.status).json({ ok: false, error: err.message });
+        return;
+      }
       res.status(500).json({
         ok: false,
         error: err instanceof Error ? err.message : 'Error guardando el estado local.',
@@ -1386,12 +1623,22 @@ Diseña un esbozo escénico detallado (5 a 7 beats claros en Markdown) para que 
     res.on('close', () => { if (!res.writableEnded) controller.abort(); });
     try {
       const { bible, chronicles = [], bookNumber, bookTitle, chapterNumber, chapterTitle,
-        pov, reviewer, chapterText, continuityContext = '', editorNotes = '', chapterFeedback = '', literalVerification } = req.body;
+        pov, reviewer, chapterText, continuityContext = '', editorNotes = '', chapterFeedback = '', literalVerification, universeId } = req.body;
       if (!['2A', '2B'].includes(reviewer) || typeof chapterText !== 'string' || !chapterText.trim() ||
           typeof bible !== 'string' || typeof continuityContext !== 'string' ||
           continuityContext.length > 16000 || chapterText.length > 40000) {
         res.status(400).json({ error: 'Datos de revisión inválidos o contexto demasiado extenso.' });
         return;
+      }
+      let safeUniverseId = DEFAULT_UNIVERSE_ID;
+      try {
+        safeUniverseId = universeRepo.assertUniverseExists(resolveUniverseIdParam(universeId));
+      } catch (err) {
+        if (err instanceof UniverseError) {
+          res.status(err.status).json({ error: err.message });
+          return;
+        }
+        throw err;
       }
       let literalProof = '';
       if (literalVerification !== undefined) {
@@ -1412,7 +1659,7 @@ Diseña un esbozo escénico detallado (5 a 7 beats claros en Markdown) para que 
       const focus = reviewer === '2A'
         ? 'Revisa continuidad de hechos, fechas, edades, nombres, parentescos, lugares, desplazamientos, objetos, lo que sabe cada personaje, POV exclusivo y límites éticos. Contrasta los hechos del manuscrito; no des por ocurrida una escena solo porque aparece en un plan. No adelantar revelaciones reservadas. Extrae además una memoria factual de este capítulo de hasta 900 caracteres: cuándo/dónde termina, hechos nuevos, revelaciones y objetos pendientes. No inventes datos que no consten.'
         : 'Revisa calidad literaria frente a la muestra aprobada: voz, diálogos, subtexto, ritmo, naturalidad, repetición de escenas/metáforas/tríadas, cierres sentenciosos y ortotipografía. No propongas reescrituras cosméticas de prosa que funciona. No copies el dictamen de otro revisor.';
-      const localIssues = localEditorialIssues(Number(bookNumber), Number(chapterNumber), chapterText, editorNotes);
+      const localIssues = localEditorialIssues(Number(bookNumber), Number(chapterNumber), chapterText, editorNotes, safeUniverseId);
       if (localIssues.length) {
         res.json({ report: { score: 9, passed: false, corrections: localIssues,
           diagnosis: 'Comprobación local: hay infracciones concretas pendientes. No se ha llamado a Gemini.',

@@ -363,6 +363,7 @@ export const editorialApi = {
       '/api/agents/global-continuity', params, signal);
   },
   reviewManuscript(params: {
+    universeId?: string;
     bible: string;
     chronicles: VolumeChronicle[];
     bookNumber: BookNumber;

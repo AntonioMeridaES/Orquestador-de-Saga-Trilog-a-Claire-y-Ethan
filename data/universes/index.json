@@ -1,0 +1,15 @@
+{
+  "defaultUniverseId": "claire-y-ethan",
+  "universes": [
+    {
+      "id": "claire-y-ethan",
+      "name": "Trilogía Claire y Ethan",
+      "subtitle": "Boston & Seattle · Narrativa contemporánea adulta",
+      "bookCount": 3,
+      "createdAt": "2026-12-22T14:08:20.047Z",
+      "updatedAt": "2026-12-22T12:18:54.960Z",
+      "revision": "b9b5cc6b476733cc703e248527a30a45c9660c1849e4db04a92b7be7ae725ab6"
+    }
+  ],
+  "updatedAt": "2026-12-22T14:08:20.047Z"
+}

@@ -63,10 +63,14 @@ function normalizeChronicles(
   return result;
 }
 
-export function loadSagaState(): SagaState {
+function storageKeyForUniverse(universeId = 'claire-y-ethan'): string {
+  return universeId === 'claire-y-ethan' ? STORAGE_KEY : `${STORAGE_KEY}__${universeId}`;
+}
+
+export function loadSagaState(universeId = 'claire-y-ethan'): SagaState {
   purgeLegacyLocalStorage();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKeyForUniverse(universeId));
     if (!raw) return createInitialSagaState();
     const parsed = JSON.parse(raw) as Partial<SagaState>;
     const initial = createInitialSagaState();
@@ -83,22 +87,31 @@ export function loadSagaState(): SagaState {
           ...initial.books[1],
           ...(parsed.books?.[1] || {}),
           chapters: Array.isArray(parsed.books?.[1]?.chapters) ? parsed.books![1]!.chapters : [],
-          title: initial.books[1].title,
-          subtitle: initial.books[1].subtitle,
+          title: parsed.books?.[1]?.title?.trim() || initial.books[1].title,
+          subtitle:
+            parsed.books?.[1]?.subtitle !== undefined
+              ? parsed.books[1]!.subtitle
+              : initial.books[1].subtitle,
         },
         2: {
           ...initial.books[2],
           ...(parsed.books?.[2] || {}),
           chapters: Array.isArray(parsed.books?.[2]?.chapters) ? parsed.books![2]!.chapters : [],
-          title: initial.books[2].title,
-          subtitle: initial.books[2].subtitle,
+          title: parsed.books?.[2]?.title?.trim() || initial.books[2].title,
+          subtitle:
+            parsed.books?.[2]?.subtitle !== undefined
+              ? parsed.books[2]!.subtitle
+              : initial.books[2].subtitle,
         },
         3: {
           ...initial.books[3],
           ...(parsed.books?.[3] || {}),
           chapters: Array.isArray(parsed.books?.[3]?.chapters) ? parsed.books![3]!.chapters : [],
-          title: initial.books[3].title,
-          subtitle: initial.books[3].subtitle,
+          title: parsed.books?.[3]?.title?.trim() || initial.books[3].title,
+          subtitle:
+            parsed.books?.[3]?.subtitle !== undefined
+              ? parsed.books[3]!.subtitle
+              : initial.books[3].subtitle,
         },
       },
       chronicles: normalizeChronicles(parsed.chronicles),
@@ -114,14 +127,15 @@ export function loadSagaState(): SagaState {
   }
 }
 
-export function saveSagaState(state: SagaState): void {
+export function saveSagaState(state: SagaState, universeId = 'claire-y-ethan'): void {
+  const key = storageKeyForUniverse(universeId);
   try {
     const trimmed: SagaState = {
       ...state,
       logs: state.logs.slice(0, 250),
       lastSavedAt: new Date().toISOString(),
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+    localStorage.setItem(key, JSON.stringify(trimmed));
   } catch {
     try {
       const compact: SagaState = {
@@ -129,7 +143,7 @@ export function saveSagaState(state: SagaState): void {
         logs: state.logs.slice(0, 60),
         lastSavedAt: new Date().toISOString(),
       };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+      localStorage.setItem(key, JSON.stringify(compact));
     } catch {
       // Ignore storage quota error; user can export JSON backup
     }
@@ -363,8 +377,9 @@ export function parseImportedBackupJson(rawText: string): SagaState {
       ...initial.books[num],
       ...(incoming || {}),
       bookNumber: num,
-      title: initial.books[num].title,
-      subtitle: initial.books[num].subtitle,
+      title: incoming?.title?.trim() || initial.books[num].title,
+      subtitle:
+        incoming?.subtitle !== undefined ? incoming.subtitle : initial.books[num].subtitle,
       chapters,
       miniBooks: incoming?.miniBooks || {},
     };

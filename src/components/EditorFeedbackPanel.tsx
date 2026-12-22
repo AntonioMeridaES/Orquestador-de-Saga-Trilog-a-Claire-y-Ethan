@@ -487,7 +487,7 @@ export const EditorFeedbackPanel: React.FC<EditorFeedbackPanelProps> = ({
               ? `Ej.: «En este Capítulo ${chapterContext.chapterNumber} quiero que el diálogo entre Claire y Zoe sea más irónico, que se note la lluvia en Back Bay y que el final deje más tensión contenida antes de cortar...»`
               : 'Ej.: «Quiero diálogos más rápidos y naturales, menos metáforas repetidas sobre la lluvia, más humor autocrítico en Claire y que las escenas cotidianas con Zoe y Maya respiren espontaneidad. Mantén siempre a Hannah humana y respetuosa.»'
           }
-          className="w-full p-3.5 rounded-md bg-[#090B0E] border border-[#242934] text-[#EAE7DF] placeholder-[#656B77] text-sm leading-relaxed focus:outline-none focus:border-[#D4A359]/70 resize-y"
+          className="w-full p-3.5 rounded-[14px] bg-white/85 border border-slate-300/75 text-[#0f172a] placeholder-[#64748b] text-sm leading-relaxed focus:outline-none focus:border-[#0ea5e9] resize-y"
         />
 
         {/* Footer metadata & custom workflow actions */}

@@ -33,7 +33,6 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
   activeBook,
   isBusy,
   activeOperationLabel,
-  budgetSummary,
   onStopOperation,
   onClearLogs,
 }) => {
@@ -70,15 +69,15 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
   return (
     <aside
       aria-label="Registro en vivo de agentes"
-      className="w-full xl:w-[360px] shrink-0 border-t xl:border-t-0 xl:border-l border-[#22262E] bg-[#0E1013] flex flex-col xl:h-[calc(100vh-134px)] xl:sticky xl:top-0"
+      className="glass-card w-full xl:w-[360px] shrink-0 rounded-[24px] border border-white/80 flex flex-col xl:h-[calc(100vh-160px)] xl:sticky xl:top-5 overflow-hidden"
     >
       {/* Header */}
-      <div className="px-5 py-4 border-b border-[#22262E] flex items-center justify-between gap-3">
+      <div className="px-5 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-editorial text-base font-semibold text-[#F5F2EB]">
+          <h2 className="text-base font-bold text-[#0f172a]">
             Registro de Agentes
           </h2>
-          <p className="text-xs font-mono text-[#8A909C] mt-0.5 tabular-nums">
+          <p className="text-xs font-mono text-[#64748b] mt-0.5 tabular-nums">
             Orquestador local · {visibleLogs.length} eventos
           </p>
         </div>
@@ -87,10 +86,10 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
           <button
             type="button"
             onClick={() => setFilterBookOnly((v) => !v)}
-            className={`px-2.5 py-1 text-[11px] font-medium rounded border transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-2.5 py-1 text-[11px] font-semibold rounded-full border transition-colors whitespace-nowrap cursor-pointer ${
               filterBookOnly
-                ? 'bg-[#1D2026] border-[#D4A359]/60 text-[#F5F2EB]'
-                : 'border-[#272C36] text-[#9096A2] hover:text-[#DFDCD5]'
+                ? 'bg-[#0ea5e9] border-[#0ea5e9] text-white'
+                : 'bg-white/75 border-white/80 text-[#475569] hover:text-[#0f172a]'
             }`}
           >
             Libro {activeBook}
@@ -100,7 +99,7 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
             onClick={onClearLogs}
             disabled={logs.length === 0 || isBusy}
             title="Limpiar registro"
-            className="p-1.5 text-[#7E8490] hover:text-[#E5E2DB] disabled:opacity-40 transition-colors cursor-pointer"
+            className="p-1.5 text-[#64748b] hover:text-[#0f172a] disabled:opacity-40 transition-colors cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -108,23 +107,29 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
       </div>
 
       {usageTotals.calls > 0 && (
-        <div className="px-5 py-3 border-b border-[#22262E] text-[11px] text-[#A6ACB8] space-y-1">
-          <p>{usageTotals.calls} llamadas medidas · {formatCompactTokens(usageTotals.totalTokens)} tokens</p>
-          <p>Entrada {formatCompactTokens(usageTotals.promptTokens)} · Salida {formatCompactTokens(usageTotals.outputTokens)} · Razonamiento {formatCompactTokens(usageTotals.thoughtsTokens)}</p>
-          <p>Caché {formatCompactTokens(usageTotals.cachedTokens)} · Equivalencia de pago {formatEur(usageTotals.costEur, { approx: true })}</p>
+        <div className="px-5 py-3 border-b border-slate-200/70 bg-white/45 text-[11px] text-[#475569] space-y-1">
+          <p className="font-medium text-[#0f172a]">
+            {usageTotals.calls} llamadas medidas · {formatCompactTokens(usageTotals.totalTokens)} tokens
+          </p>
+          <p>
+            Entrada {formatCompactTokens(usageTotals.promptTokens)} · Salida {formatCompactTokens(usageTotals.outputTokens)} · Razonamiento {formatCompactTokens(usageTotals.thoughtsTokens)}
+          </p>
+          <p>
+            Caché {formatCompactTokens(usageTotals.cachedTokens)} · Equivalencia de pago {formatEur(usageTotals.costEur, { approx: true })}
+          </p>
         </div>
       )}
 
       {/* Live active execution banner (ONLY shown while actually executing) */}
       {isBusy && activeOperationLabel && (
-        <div className="px-5 py-3.5 bg-[#16191F] border-b border-[#D4A359]/30 flex items-start justify-between gap-3">
+        <div className="px-5 py-3.5 bg-[#0ea5e9]/10 border-b border-[#0ea5e9]/25 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
-            <Loader2 className="w-4 h-4 text-[#D4A359] animate-spin shrink-0 mt-0.5" aria-hidden="true" />
+            <Loader2 className="w-4 h-4 text-[#0ea5e9] animate-spin shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[#F4F1EA] leading-snug">
+              <p className="text-xs font-semibold text-[#0f172a] leading-snug">
                 {activeOperationLabel}
               </p>
-              <p className="text-[11px] font-mono text-[#A6ACB8] mt-1">
+              <p className="text-[11px] font-mono text-[#475569] mt-1">
                 Prefijo Biblia + Crónicas en cabecera (caché implícita)
               </p>
             </div>
@@ -133,7 +138,7 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
             <button
               type="button"
               onClick={onStopOperation}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-[#F4B4BE] border border-[#5B2732] bg-[#241317] hover:bg-[#31171D] rounded transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-[#ef4444] hover:bg-[#dc2626] rounded-full transition-colors shrink-0 cursor-pointer"
             >
               <Square className="w-3 h-3" aria-hidden="true" />
               <span>Detener</span>
@@ -143,11 +148,11 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
       )}
 
       {/* Log Stream */}
-      <div className="flex-1 overflow-y-auto divide-y divide-[#1A1E25]">
+      <div className="flex-1 overflow-y-auto divide-y divide-slate-200/60">
         {visibleLogs.length === 0 ? (
           <div className="px-5 py-10 text-center">
-            <p className="text-sm text-[#9A9FA9]">Sin ejecuciones registradas aún.</p>
-            <p className="text-xs text-[#6F7580] mt-1.5 leading-relaxed">
+            <p className="text-sm font-medium text-[#475569]">Sin ejecuciones registradas aún.</p>
+            <p className="text-xs text-[#64748b] mt-1.5 leading-relaxed">
               Aquí aparecerá en vivo cada agente, su thinkingLevel, las iteraciones del doble filtro 2A/2B y las notas del Crítico QA.
             </p>
           </div>
@@ -156,12 +161,12 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
             const isExpanded = expandedId === entry.id;
             const statusColor =
               entry.status === 'success'
-                ? 'text-[#34D399]'
+                ? 'text-[#047857]'
                 : entry.status === 'warning'
-                  ? 'text-[#F59E0B]'
+                  ? 'text-[#b45309]'
                   : entry.status === 'error'
-                    ? 'text-[#F43F5E]'
-                    : 'text-[#D4A359]';
+                    ? 'text-[#b91c1c]'
+                    : 'text-[#0284c7]';
 
             const statusWord =
               entry.status === 'success'
@@ -184,35 +189,35 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
             }
 
             return (
-              <div key={entry.id} className="px-5 py-3.5 hover:bg-[#13161B]/70 transition-colors">
-                <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#848A96]">
+              <div key={entry.id} className="px-5 py-3.5 hover:bg-white/55 transition-colors">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#64748b]">
                   <span className="truncate">
                     {timeShort} · L{entry.bookNumber} · {THINKING_LABEL[entry.thinkingLevel] || entry.thinkingLevel}
                   </span>
-                  <span className={`font-medium shrink-0 ${statusColor}`}>
+                  <span className={`font-semibold shrink-0 ${statusColor}`}>
                     {entry.scoreLabel || statusWord}
                   </span>
                 </div>
 
                 <div className="mt-1 flex items-baseline justify-between gap-2">
-                  <p className="text-xs font-semibold text-[#EAE7E0]">
+                  <p className="text-xs font-semibold text-[#0f172a]">
                     {entry.agentName}
                     {entry.iteration ? (
-                      <span className="font-mono font-normal text-[#8E94A0] ml-1.5 tabular-nums">
+                      <span className="font-mono font-normal text-[#64748b] ml-1.5 tabular-nums">
                         Iter. {entry.iteration}
                       </span>
                     ) : null}
                   </p>
                 </div>
 
-                <p className="text-xs text-[#B6B9C0] mt-1 leading-relaxed">{entry.message}</p>
+                <p className="text-xs text-[#475569] mt-1 leading-relaxed">{entry.message}</p>
 
                 {entry.detail && (
                   <div className="mt-2">
                     <button
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : entry.id)}
-                      className="inline-flex items-center gap-1 text-[11px] font-mono text-[#969CA8] hover:text-[#D4A359] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-mono text-[#0ea5e9] hover:text-[#0284c7] transition-colors cursor-pointer"
                     >
                       {isExpanded ? (
                         <ChevronDown className="w-3 h-3" aria-hidden="true" />
@@ -222,7 +227,7 @@ export const AgentLogPanel: React.FC<AgentLogPanelProps> = ({
                       <span>{isExpanded ? 'Ocultar diagnóstico' : 'Ver diagnóstico'}</span>
                     </button>
                     {isExpanded && (
-                      <pre className="mt-2 p-2.5 rounded bg-[#0A0B0D] border border-[#22262E] text-[11px] font-mono text-[#C3C6CE] whitespace-pre-wrap leading-relaxed overflow-x-auto">
+                      <pre className="mt-2 p-2.5 rounded-[14px] bg-white/80 border border-slate-200/80 text-[11px] font-mono text-[#0f172a] whitespace-pre-wrap leading-relaxed overflow-x-auto">
                         {entry.detail}
                       </pre>
                     )}

@@ -1,9 +1,9 @@
 {
   "bookNumber": 1,
-  "through": 19,
+  "through": 6,
   "directory": "D:\\Libros\\Orquestador de Saga Trilogía Claire y Ethan\\libros\\libro-1\\capitulos",
-  "checkedAt": "2026-12-22T11:59:53.698Z",
-  "passed": true,
+  "checkedAt": "2026-12-22T14:12:34.381Z",
+  "passed": false,
   "tokensUsed": 0,
   "apiCalls": 0,
   "chapters": [
@@ -13,8 +13,8 @@
         {
           "name": "libro-1-capitulo-01-es.docx",
           "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Si alguien hubiera preguntado a Claire Bennett cuál era su estado civil real a las siete y cuar».",
           "bytes": 19468,
           "modifiedAt": "2026-12-04T14:02:31.253Z",
           "sha256": "7269ca89a7e93909fbc14003cf08ab4d4079fe83503e5fa0929e75e6160a7ed8",
@@ -23,8 +23,8 @@
         {
           "name": "libro-1-capitulo-01-es.pdf",
           "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Si alguien hubiera preguntado a Claire Bennett cuál era su estado civil real a las siete y cuar».",
           "bytes": 97376,
           "modifiedAt": "2026-12-04T14:02:31.205Z",
           "pages": 6,
@@ -32,7 +32,10 @@
           "words": 2580
         }
       ],
-      "issues": []
+      "issues": [
+        "libro-1-capitulo-01-es.docx: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Si alguien hubiera preguntado a Claire Bennett cuál era su estado civil real a las siete y cuar».",
+        "libro-1-capitulo-01-es.pdf: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Si alguien hubiera preguntado a Claire Bennett cuál era su estado civil real a las siete y cuar»."
+      ]
     },
     {
       "number": 2,
@@ -40,8 +43,8 @@
         {
           "name": "libro-1-capitulo-02-es.docx",
           "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «El bolígrafo dejó de pintar justo en el momento en que Ethan Reed necesitaba tachar la cifra má».",
           "bytes": 18951,
           "modifiedAt": "2026-12-04T14:02:32.076Z",
           "sha256": "4d7bcbe625f757516483c348d6350b46c88ac1a66ec8a16d46eac66c0afd363e",
@@ -50,8 +53,8 @@
         {
           "name": "libro-1-capitulo-02-es.pdf",
           "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «El bolígrafo dejó de pintar justo en el momento en que Ethan Reed necesitaba tachar la cifra má».",
           "bytes": 96587,
           "modifiedAt": "2026-12-04T14:02:32.058Z",
           "pages": 5,
@@ -59,7 +62,10 @@
           "words": 2358
         }
       ],
-      "issues": []
+      "issues": [
+        "libro-1-capitulo-02-es.docx: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «El bolígrafo dejó de pintar justo en el momento en que Ethan Reed necesitaba tachar la cifra má».",
+        "libro-1-capitulo-02-es.pdf: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «El bolígrafo dejó de pintar justo en el momento en que Ethan Reed necesitaba tachar la cifra má»."
+      ]
     },
     {
       "number": 3,
@@ -67,8 +73,8 @@
         {
           "name": "libro-1-capitulo-03-es.docx",
           "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Claire tiró del bajo de su jersey por tercera vez en menos de dos minutos, convencida de que la».",
           "bytes": 20138,
           "modifiedAt": "2026-12-04T14:02:32.263Z",
           "sha256": "38df86f62c568811186302ed6b5b7f59495ff3753e73e0d7c513228c9f3b8a64",
@@ -77,8 +83,8 @@
         {
           "name": "libro-1-capitulo-03-es.pdf",
           "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Claire tiró del bajo de su jersey por tercera vez en menos de dos minutos, convencida de que la».",
           "bytes": 98825,
           "modifiedAt": "2026-12-04T14:02:32.244Z",
           "pages": 6,
@@ -86,7 +92,10 @@
           "words": 2731
         }
       ],
-      "issues": []
+      "issues": [
+        "libro-1-capitulo-03-es.docx: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Claire tiró del bajo de su jersey por tercera vez en menos de dos minutos, convencida de que la».",
+        "libro-1-capitulo-03-es.pdf: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Claire tiró del bajo de su jersey por tercera vez en menos de dos minutos, convencida de que la»."
+      ]
     },
     {
       "number": 4,
@@ -94,8 +103,8 @@
         {
           "name": "libro-1-capitulo-04-es.docx",
           "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «—¿Qué te parece esta? —preguntó Hannah Vance, sosteniendo una lámpara de pie junto a un sillón ».",
           "bytes": 19069,
           "modifiedAt": "2026-12-04T14:02:32.381Z",
           "sha256": "2028fd3f19fc8c9b0d9f147019de4080edd1d284780ba962e1694fe4d6bad491",
@@ -104,8 +113,8 @@
         {
           "name": "libro-1-capitulo-04-es.pdf",
           "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «—¿Qué te parece esta? —preguntó Hannah Vance, sosteniendo una lámpara de pie junto a un sillón ».",
           "bytes": 96290,
           "modifiedAt": "2026-12-04T14:02:32.365Z",
           "pages": 5,
@@ -113,7 +122,10 @@
           "words": 2401
         }
       ],
-      "issues": []
+      "issues": [
+        "libro-1-capitulo-04-es.docx: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «—¿Qué te parece esta? —preguntó Hannah Vance, sosteniendo una lámpara de pie junto a un sillón ».",
+        "libro-1-capitulo-04-es.pdf: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «—¿Qué te parece esta? —preguntó Hannah Vance, sosteniendo una lámpara de pie junto a un sillón »."
+      ]
     },
     {
       "number": 5,
@@ -121,8 +133,8 @@
         {
           "name": "libro-1-capitulo-05-es.docx",
           "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «La cremallera de la funda del portátil decidió atascarse justo en el peor momento posible, como».",
           "bytes": 21077,
           "modifiedAt": "2026-12-04T14:02:32.498Z",
           "sha256": "99986283295a72ecc4d46ea20dface7bf1d5639482ea2d1c6d247d9e4727457f",
@@ -131,8 +143,8 @@
         {
           "name": "libro-1-capitulo-05-es.pdf",
           "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «La cremallera de la funda del portátil decidió atascarse justo en el peor momento posible, como».",
           "bytes": 103206,
           "modifiedAt": "2026-12-04T14:02:32.482Z",
           "pages": 7,
@@ -140,7 +152,10 @@
           "words": 3094
         }
       ],
-      "issues": []
+      "issues": [
+        "libro-1-capitulo-05-es.docx: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «La cremallera de la funda del portátil decidió atascarse justo en el peor momento posible, como».",
+        "libro-1-capitulo-05-es.pdf: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «La cremallera de la funda del portátil decidió atascarse justo en el peor momento posible, como»."
+      ]
     },
     {
       "number": 6,
@@ -148,8 +163,8 @@
         {
           "name": "libro-1-capitulo-06-es.docx",
           "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Ethan tardó casi veinte minutos en acordarse de la carpeta de planos que llevaba bajo el brazo ».",
           "bytes": 21146,
           "modifiedAt": "2026-12-05T15:38:04.502Z",
           "sha256": "0d5a81b73cad3771b28f8d04efe60eadba3cc3096a65a8b0e42c56045c79167b",
@@ -158,8 +173,8 @@
         {
           "name": "libro-1-capitulo-06-es.pdf",
           "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "status": "different",
+          "message": "Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Ethan tardó casi veinte minutos en acordarse de la carpeta de planos que llevaba bajo el brazo ».",
           "bytes": 104128,
           "modifiedAt": "2026-12-05T15:38:04.105Z",
           "pages": 7,
@@ -167,358 +182,10 @@
           "words": 3202
         }
       ],
-      "issues": []
-    },
-    {
-      "number": 7,
-      "files": [
-        {
-          "name": "libro-1-capitulo-07-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 18641,
-          "modifiedAt": "2026-12-04T17:30:11.081Z",
-          "sha256": "5b7a8fd3b5986cad056a756a72d79acfc746a737c0a2b9734abbb900fc432999",
-          "words": 2130
-        },
-        {
-          "name": "libro-1-capitulo-07-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 98019,
-          "modifiedAt": "2026-12-04T17:30:10.702Z",
-          "pages": 5,
-          "sha256": "08597d8931ad1c88d92868b10e7fa924c3baeadf6688a1b8a621c0c83bcd717e",
-          "words": 2130
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 8,
-      "files": [
-        {
-          "name": "libro-1-capitulo-08-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 19950,
-          "modifiedAt": "2026-12-05T16:21:12.977Z",
-          "sha256": "6225933f02642d8b28390aa9716bb8bf224356bf7232ed05e0d0aea8eef46d78",
-          "words": 2707
-        },
-        {
-          "name": "libro-1-capitulo-08-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 102578,
-          "modifiedAt": "2026-12-05T16:21:12.619Z",
-          "pages": 6,
-          "sha256": "406f2ee8ad4d120d24452b23668a40dfaa2a507d9007d04225d7aefdcae50ff3",
-          "words": 2707
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 9,
-      "files": [
-        {
-          "name": "libro-1-capitulo-09-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 19497,
-          "modifiedAt": "2026-12-16T13:42:51.845Z",
-          "sha256": "70d04e038b48b504279f7ea852de57096f6f5775d37128516d586758c7f40f8a",
-          "words": 2347
-        },
-        {
-          "name": "libro-1-capitulo-09-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 99506,
-          "modifiedAt": "2026-12-16T13:42:51.457Z",
-          "pages": 6,
-          "sha256": "3f8f00f76df95413f05807eb1340d4d7a0b1b0856ceec7eb50e08c3104362105",
-          "words": 2347
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 10,
-      "files": [
-        {
-          "name": "libro-1-capitulo-10-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 18992,
-          "modifiedAt": "2026-12-17T13:20:57.874Z",
-          "sha256": "7129363efb222dc8b9a2ce34906be90554fb0fb03bd326018d72d212f36c98f2",
-          "words": 2299
-        },
-        {
-          "name": "libro-1-capitulo-10-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 96105,
-          "modifiedAt": "2026-12-17T13:20:57.494Z",
-          "pages": 5,
-          "sha256": "63967f5ead637d034e32fd939fb9ee70e599b6a0010ec9dbf4eff4c5c096ba96",
-          "words": 2299
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 11,
-      "files": [
-        {
-          "name": "libro-1-capitulo-11-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 20940,
-          "modifiedAt": "2026-12-21T11:18:07.141Z",
-          "sha256": "ef41efb2f16beb40d47ca8f539a420be3fc15a1c5289a486c64a16694063cde9",
-          "words": 2981
-        },
-        {
-          "name": "libro-1-capitulo-11-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 103613,
-          "modifiedAt": "2026-12-21T11:18:06.751Z",
-          "pages": 7,
-          "sha256": "01ea3dfa96880b59df69ff1dd61745815ba7dfa467c33059c318c4401d84ae13",
-          "words": 2981
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 12,
-      "files": [
-        {
-          "name": "libro-1-capitulo-12-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 18377,
-          "modifiedAt": "2026-12-21T12:58:07.816Z",
-          "sha256": "9057b16b030a8bdc823925676cce8260f8f033036cdd65f6a13e80f753a8532f",
-          "words": 2155
-        },
-        {
-          "name": "libro-1-capitulo-12-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 94709,
-          "modifiedAt": "2026-12-21T12:58:07.452Z",
-          "pages": 5,
-          "sha256": "2bbc8f4ea7c5d850f048f82a326d1567f152bcf0f9d9d3161dfd183782a3276b",
-          "words": 2155
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 13,
-      "files": [
-        {
-          "name": "libro-1-capitulo-13-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 19858,
-          "modifiedAt": "2026-12-21T18:06:07.733Z",
-          "sha256": "0439cb4dbab7a564c5a9d0600e9aaf62d80b21db7af520964ec99c2215fbbc2a",
-          "words": 2589
-        },
-        {
-          "name": "libro-1-capitulo-13-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 99010,
-          "modifiedAt": "2026-12-21T18:06:07.359Z",
-          "pages": 6,
-          "sha256": "cc78e2b4a7bbb8d0546fea94bdadbd69a0be8622f63107ba42fd13324ff68eb2",
-          "words": 2589
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 14,
-      "files": [
-        {
-          "name": "libro-1-capitulo-14-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 18433,
-          "modifiedAt": "2026-12-21T19:15:04.063Z",
-          "sha256": "3ea41d310f56fa7832a71086820392a3eda1c7386582e75d19c995e912ef11c7",
-          "words": 2193
-        },
-        {
-          "name": "libro-1-capitulo-14-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 94101,
-          "modifiedAt": "2026-12-21T19:15:03.676Z",
-          "pages": 5,
-          "sha256": "87e16db129564688c69939c5b5e00827945e05cbf9a142b2d919e447646e8685",
-          "words": 2193
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 15,
-      "files": [
-        {
-          "name": "libro-1-capitulo-15-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 18771,
-          "modifiedAt": "2026-12-21T20:07:07.620Z",
-          "sha256": "46c3dfb729f0e7ef91ae4fee5d2ffddb0985c69c7cb3c9ae968651f27d3200d4",
-          "words": 2288
-        },
-        {
-          "name": "libro-1-capitulo-15-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 94935,
-          "modifiedAt": "2026-12-21T20:07:07.252Z",
-          "pages": 5,
-          "sha256": "37302868560aa872d4657249a17ba806d17b5ec8339240517670a084f2106074",
-          "words": 2288
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 16,
-      "files": [
-        {
-          "name": "libro-1-capitulo-16-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 17061,
-          "modifiedAt": "2026-12-21T20:20:46.227Z",
-          "sha256": "279f53865334b69643dbd354fc4a5c3dfcefff5bb6d14bcc121cff0902d58e88",
-          "words": 1654
-        },
-        {
-          "name": "libro-1-capitulo-16-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 90488,
-          "modifiedAt": "2026-12-21T20:20:45.707Z",
-          "pages": 4,
-          "sha256": "074e8cfa0e288422fbcdbae044e19def201d5ed4b9c50b1c44b68c7366b92ec3",
-          "words": 1654
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 17,
-      "files": [
-        {
-          "name": "libro-1-capitulo-17-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 18554,
-          "modifiedAt": "2026-12-22T08:47:15.480Z",
-          "sha256": "556076ab3e7d31e2518ffd90f4925e6920799d0d6922e2c937c510ef83b3f3f0",
-          "words": 2224
-        },
-        {
-          "name": "libro-1-capitulo-17-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 94718,
-          "modifiedAt": "2026-12-22T08:47:15.107Z",
-          "pages": 5,
-          "sha256": "a6a52e27c4e27435e129d2b1b8090dca4dff56734f52693a5c224601d627bf01",
-          "words": 2224
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 18,
-      "files": [
-        {
-          "name": "libro-1-capitulo-18-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 19382,
-          "modifiedAt": "2026-12-22T10:57:34.220Z",
-          "sha256": "8ee29596a5105d211fbf2106cc66be8475979f808b3fccc5ebfcc6444b88bed0",
-          "words": 2461
-        },
-        {
-          "name": "libro-1-capitulo-18-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 99769,
-          "modifiedAt": "2026-12-22T10:57:33.835Z",
-          "pages": 6,
-          "sha256": "2c233ef8dc6d659d98e8673108a31847f42c8d50adc8a5d6d69d6449e25e6308",
-          "words": 2461
-        }
-      ],
-      "issues": []
-    },
-    {
-      "number": 19,
-      "files": [
-        {
-          "name": "libro-1-capitulo-19-es.docx",
-          "format": "docx",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 19015,
-          "modifiedAt": "2026-12-22T11:59:05.094Z",
-          "sha256": "d317e38c3dd34acbbaa906bd710b23802517db88d06f3f04c3411f980c6fd616",
-          "words": 2323
-        },
-        {
-          "name": "libro-1-capitulo-19-es.pdf",
-          "format": "pdf",
-          "status": "match",
-          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
-          "bytes": 97520,
-          "modifiedAt": "2026-12-22T11:59:04.717Z",
-          "pages": 5,
-          "sha256": "29a19b92be9bb16da96acfc156dc466fa67bd90df7df43e6cfaacaeeeb8d73eb",
-          "words": 2323
-        }
-      ],
-      "issues": []
+      "issues": [
+        "libro-1-capitulo-06-es.docx: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Ethan tardó casi veinte minutos en acordarse de la carpeta de planos que llevaba bajo el brazo ».",
+        "libro-1-capitulo-06-es.pdf: Primera diferencia en carácter 1. Actual: «Texto de prueba distinto.». Archivo: «Ethan tardó casi veinte minutos en acordarse de la carpeta de planos que llevaba bajo el brazo »."
+      ]
     }
   ],
   "extraDocuments": [],

@@ -1,26 +1,53 @@
 @import "tailwindcss";
 
+:root {
+  --bg-canvas: linear-gradient(145deg, #e0f2fe 0%, #eef2ff 52%, #f8fafc 100%);
+  --glass-bg-card: rgba(240, 246, 254, 0.72);
+  --glass-bg-elevated: rgba(248, 250, 252, 0.86);
+  --glass-bg-pill: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.82);
+  --glass-border-subtle: rgba(148, 163, 184, 0.24);
+  --glass-blur: blur(28px) saturate(180%);
+  --glass-shadow: 0 20px 45px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --accent-primary: #0ea5e9;
+  --accent-secondary: #8b5cf6;
+  --accent-success: #10b981;
+  --accent-warning: #f59e0b;
+  --accent-danger: #ef4444;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  --radius-capsule: 9999px;
+  --radius-bento: 24px;
+  --radius-control: 14px;
+}
+
 @theme {
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
 }
 
 @layer base {
-  html {
+  html, body {
     font-family: var(--font-sans);
-    background-color: #0B0C0E;
-    color: #E8E6E1;
-    color-scheme: dark;
+    background: var(--bg-canvas);
+    background-attachment: fixed;
+    color: var(--text-primary);
+    color-scheme: light;
+    min-height: 100%;
   }
 
   body {
-    letter-spacing: 0.008em;
+    letter-spacing: 0.004em;
     font-feature-settings: "kern" 1, "liga" 1;
   }
 
   h1, h2, .font-editorial {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 }
@@ -29,21 +56,383 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom editorial subtle scrollbars */
+/* ============================================================================
+   FROST GLASSMORPHISM LUMINOSO + BENTO IPO LAYOUT PRIMITIVES
+   ============================================================================ */
+.app-shell {
+  max-width: 1440px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.glass-card {
+  background: var(--glass-bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-bento);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-capsule {
+  background: var(--glass-bg-elevated);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-capsule);
+  box-shadow: var(--glass-shadow);
+}
+
+.bg-orb-top-left {
+  position: fixed;
+  top: -120px;
+  left: -120px;
+  width: 460px;
+  height: 460px;
+  border-radius: 9999px;
+  background: rgba(14, 165, 233, 0.28);
+  filter: blur(70px);
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-orb-bottom-right {
+  position: fixed;
+  bottom: -140px;
+  right: -120px;
+  width: 500px;
+  height: 500px;
+  border-radius: 9999px;
+  background: rgba(139, 92, 246, 0.22);
+  filter: blur(70px);
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Custom luminous scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0C0E;
+  background: rgba(241, 245, 249, 0.6);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #272B33;
-  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3B414D;
+  background: rgba(100, 116, 139, 0.65);
+}
+
+/* ============================================================================
+   SECONDARY VIEWS LUMINOUS FROST COMPATIBILITY LAYER
+   Ensures zero dark-on-dark or white-on-light contrast issues across
+   Phase1EscaletaView, BibleChroniclesView, Phase3AssemblyView,
+   EditorFeedbackPanel, GlobalContinuityPanel, DriveConfirmModal, CostOkBadge,
+   SharedUniverseSection, DocumentAuditResult & MarkdownRenderer.
+   ============================================================================ */
+.frost-scope [class*="bg-[#0B0C0E]"],
+.frost-scope [class*="bg-[#0A0B0"],
+.frost-scope [class*="bg-[#0B0D1"],
+.frost-scope [class*="bg-[#0C0E1"],
+.frost-scope [class*="bg-[#0D0F1"],
+.frost-scope [class*="bg-[#0D101"],
+.frost-scope [class*="bg-[#0E101"],
+.frost-scope [class*="bg-[#0F121"],
+.frost-scope [class*="bg-[#10121"],
+.frost-scope [class*="bg-[#11131"],
+.frost-scope [class*="bg-[#11141"],
+.frost-scope [class*="bg-[#12141"],
+.frost-scope [class*="bg-[#12151"],
+.frost-scope [class*="bg-[#13161"],
+.frost-scope [class*="bg-[#14171"],
+.frost-scope [class*="bg-[#15181"],
+.frost-scope [class*="bg-[#1619"],
+.frost-scope [class*="bg-[#161A"],
+.frost-scope [class*="bg-[#171A"],
+.frost-scope [class*="bg-[#181B"],
+.frost-scope [class*="bg-[#181C"],
+.frost-scope [class*="bg-[#191D"],
+.frost-scope [class*="bg-[#1A1E"],
+.frost-scope [class*="bg-[#1B1F"],
+.frost-scope [class*="bg-[#1C20"],
+.frost-scope [class*="bg-[#1D20"],
+.frost-scope [class*="bg-[#1D22"],
+.frost-scope [class*="bg-[#1E22"],
+.frost-scope [class*="bg-[#1F23"],
+.frost-scope [class*="bg-[#1F24"],
+.frost-scope [class*="bg-[#2024"],
+.frost-scope [class*="bg-[#2226"],
+.frost-scope [class*="bg-[#2227"],
+.frost-scope [class*="bg-[#2327"],
+.frost-scope [class*="bg-[#2328"],
+.frost-scope [class*="bg-[#272D"] {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* Dark-emerald surfaces -> luminous emerald tint */
+.frost-scope [class*="bg-[#062417]"],
+.frost-scope [class*="bg-[#064E3B]"],
+.frost-scope [class*="bg-[#081F15]"],
+.frost-scope [class*="bg-[#0C1410]"],
+.frost-scope [class*="bg-[#0E241A]"],
+.frost-scope [class*="bg-[#0F1814]"],
+.frost-scope [class*="bg-[#0F1A15]"],
+.frost-scope [class*="bg-[#0F1B15]"],
+.frost-scope [class*="bg-[#0F1E17]"],
+.frost-scope [class*="bg-[#0F2019]"],
+.frost-scope [class*="bg-[#0F2119]"],
+.frost-scope [class*="bg-[#0F241B]"],
+.frost-scope [class*="bg-[#101C17]"],
+.frost-scope [class*="bg-[#101F18]"],
+.frost-scope [class*="bg-[#10241B]"],
+.frost-scope [class*="bg-[#121917]"],
+.frost-scope [class*="bg-[#142D22]"],
+.frost-scope [class*="bg-[#143326]"],
+.frost-scope [class*="bg-[#16221C]"],
+.frost-scope [class*="bg-[#163628]"],
+.frost-scope [class*="bg-[#173226]"],
+.frost-scope [class*="bg-[#19231E]"],
+.frost-scope [class*="bg-[#1B221D]"],
+.frost-scope [class*="bg-[#1B4634]"],
+.frost-scope [class*="bg-[#1E2E26]"],
+.frost-scope [class*="bg-[#21312A]"],
+.frost-scope [class*="bg-[#222D25]"] {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+/* Dark-amber surfaces -> luminous sky/amber tint */
+.frost-scope [class*="bg-[#17140E]"],
+.frost-scope [class*="bg-[#191710]"],
+.frost-scope [class*="bg-[#1B160E]"],
+.frost-scope [class*="bg-[#1D1912]"],
+.frost-scope [class*="bg-[#211C14]"],
+.frost-scope [class*="bg-[#231B12]"],
+.frost-scope [class*="bg-[#241812]"],
+.frost-scope [class*="bg-[#2E2518]"],
+.frost-scope [class*="bg-[#2F261A]"] {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+
+/* Dark-blue surfaces -> luminous sky tint */
+.frost-scope [class*="bg-[#17212B]"],
+.frost-scope [class*="bg-[#1E2C3A]"],
+.frost-scope [class*="bg-[#111827]"],
+.frost-scope [class*="bg-[#1F2937]"],
+.frost-scope [class*="bg-[#374151]"] {
+  background-color: rgba(14, 165, 233, 0.12) !important;
+}
+
+/* Dark-rose surfaces (excluding paid-fallback red buttons #B91C1C / #DC2626 / #7F1D1D) */
+.frost-scope [class*="bg-[#221216]"],
+.frost-scope [class*="bg-[#231216]"],
+.frost-scope [class*="bg-[#241317]"],
+.frost-scope [class*="bg-[#2A1016]"],
+.frost-scope [class*="bg-[#2C1317]"],
+.frost-scope [class*="bg-[#31171D]"],
+.frost-scope [class*="bg-[#36131A]"],
+.frost-scope [class*="bg-[#3A141C]"],
+.frost-scope [class*="bg-[#3B1318]"],
+.frost-scope [class*="bg-[#4A1721]"] {
+  background-color: rgba(239, 68, 68, 0.11) !important;
+}
+
+/* Dark borders -> subtle frost borders */
+.frost-scope [class*="border-[#1"],
+.frost-scope [class*="border-[#2"],
+.frost-scope [class*="border-[#3"],
+.frost-scope [class*="border-[#4"] {
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+.frost-scope [class*="divide-[#1"] > :not(:last-child) {
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+/* Primary light-on-dark texts -> slate-900 / slate-700 / slate-500 */
+.frost-scope [class*="text-[#F5F2EB]"],
+.frost-scope [class*="text-[#F4F1EA]"],
+.frost-scope [class*="text-[#EFECE4]"],
+.frost-scope [class*="text-[#EDE9DF]"],
+.frost-scope [class*="text-[#EAE7E0]"],
+.frost-scope [class*="text-[#EAE7DF]"],
+.frost-scope [class*="text-[#E8E6E1]"],
+.frost-scope [class*="text-[#E5E7EB]"],
+.frost-scope [class*="text-[#E5E2DB]"],
+.frost-scope [class*="text-[#E4E0D7]"],
+.frost-scope [class*="text-[#E2DFD7]"],
+.frost-scope [class*="text-[#DFDCD5]"] {
+  color: #0f172a !important;
+}
+
+.frost-scope [class*="text-[#DDD9D0]"],
+.frost-scope [class*="text-[#DDD7CB]"],
+.frost-scope [class*="text-[#D8D5CE]"],
+.frost-scope [class*="text-[#D8D4CC]"],
+.frost-scope [class*="text-[#D8D4CB]"],
+.frost-scope [class*="text-[#D7DBE3]"],
+.frost-scope [class*="text-[#D5D2CA]"],
+.frost-scope [class*="text-[#D1D4DC]"],
+.frost-scope [class*="text-[#CFCCC4]"],
+.frost-scope [class*="text-[#CFCBC2]"],
+.frost-scope [class*="text-[#CBD1DC]"],
+.frost-scope [class*="text-[#CBC6BA]"],
+.frost-scope [class*="text-[#C6C9D1]"],
+.frost-scope [class*="text-[#C5C8D0]"],
+.frost-scope [class*="text-[#C3C6CE]"],
+.frost-scope [class*="text-[#C2C6CE]"],
+.frost-scope [class*="text-[#C2C5CC]"],
+.frost-scope [class*="text-[#BFC5D0]"],
+.frost-scope [class*="text-[#BFC3CB]"],
+.frost-scope [class*="text-[#BDB7AA]"],
+.frost-scope [class*="text-[#B9BDC6]"],
+.frost-scope [class*="text-[#B8BDC7]"],
+.frost-scope [class*="text-[#B8B5AE]"],
+.frost-scope [class*="text-[#B6B9C0]"],
+.frost-scope [class*="text-[#B3B6BE]"],
+.frost-scope [class*="text-[#AEB3BD]"],
+.frost-scope [class*="text-[#A8AEB9]"],
+.frost-scope [class*="text-[#A8AEB8]"],
+.frost-scope [class*="text-[#A6ACB8]"],
+.frost-scope [class*="text-[#A5AAB5]"] {
+  color: #334155 !important;
+}
+
+.frost-scope [class*="text-[#9FA5B2]"],
+.frost-scope [class*="text-[#9EA4B0]"],
+.frost-scope [class*="text-[#9DA3AF]"],
+.frost-scope [class*="text-[#9A9FA9]"],
+.frost-scope [class*="text-[#989EA9]"],
+.frost-scope [class*="text-[#969CA8]"],
+.frost-scope [class*="text-[#959CA9]"],
+.frost-scope [class*="text-[#949AA6]"],
+.frost-scope [class*="text-[#9096A2]"],
+.frost-scope [class*="text-[#8F95A0]"],
+.frost-scope [class*="text-[#8E94A0]"],
+.frost-scope [class*="text-[#8E939E]"],
+.frost-scope [class*="text-[#8D96A5]"],
+.frost-scope [class*="text-[#8D939E]"],
+.frost-scope [class*="text-[#8B919E]"],
+.frost-scope [class*="text-[#8A919E]"],
+.frost-scope [class*="text-[#8A909C]"],
+.frost-scope [class*="text-[#888E9B]"],
+.frost-scope [class*="text-[#848A96]"],
+.frost-scope [class*="text-[#7E8490]"],
+.frost-scope [class*="text-[#7C828E]"],
+.frost-scope [class*="text-[#7B818E]"],
+.frost-scope [class*="text-[#787E8A]"],
+.frost-scope [class*="text-[#767C88]"],
+.frost-scope [class*="text-[#757A85]"],
+.frost-scope [class*="text-[#6F7580]"],
+.frost-scope [class*="text-[#6E7480]"],
+.frost-scope [class*="text-[#6D7380]"],
+.frost-scope [class*="text-[#666C78]"],
+.frost-scope [class*="text-[#656B77]"] {
+  color: #64748b !important;
+}
+
+/* Gold/amber text -> high-contrast sky/amber for light glass */
+.frost-scope [class*="text-[#D4A359]"]:not([class*="bg-[#"]),
+.frost-scope [class*="text-[#E3B773]"],
+.frost-scope [class*="text-[#E5B870]"],
+.frost-scope [class*="text-[#E5BD76]"],
+.frost-scope [class*="text-[#E9C681]"],
+.frost-scope [class*="text-[#ECC47D]"],
+.frost-scope [class*="text-[#F2C382]"],
+.frost-scope [class*="text-[#F3D19C]"],
+.frost-scope [class*="text-[#F5D6A1]"] {
+  color: #0284c7 !important;
+}
+
+/* Emerald light text -> accessible emerald-700 */
+.frost-scope [class*="text-[#34D399]"],
+.frost-scope [class*="text-[#4ADE80]"],
+.frost-scope [class*="text-[#6EE7B7]"],
+.frost-scope [class*="text-[#86EFAC]"],
+.frost-scope [class*="text-[#9EE6C4]"],
+.frost-scope [class*="text-[#A7F3D0]"],
+.frost-scope [class*="text-[#B9EBD2]"],
+.frost-scope [class*="text-[#D5F2E3]"],
+.frost-scope [class*="text-[#D8F3E5]"],
+.frost-scope [class*="text-[#E5FAF0]"],
+.frost-scope [class*="text-[#E6FAF0]"] {
+  color: #047857 !important;
+}
+
+/* Rose/red light text -> accessible red-700 */
+.frost-scope [class*="text-[#F4B4BE]"],
+.frost-scope [class*="text-[#F7A8B6]"],
+.frost-scope [class*="text-[#F7B2BE]"],
+.frost-scope [class*="text-[#FCA5A5]"],
+.frost-scope [class*="text-[#FDA4AF]"],
+.frost-scope [class*="text-[#FECDD3]"],
+.frost-scope [class*="text-[#FB7185]"],
+.frost-scope [class*="text-[#F43F5E]"] {
+  color: #b91c1c !important;
+}
+
+/* Blue light text -> accessible sky-700 */
+.frost-scope [class*="text-[#93B8E8]"],
+.frost-scope [class*="text-[#93C5FD]"],
+.frost-scope [class*="text-[#60A5FA]"] {
+  color: #0369a1 !important;
+}
+
+/* Preserve solid CTA buttons (gold -> sky/violet gradient or solid sky, green -> emerald, red paid-fallback -> red-600 with white text) */
+.frost-scope [class*="bg-[#D4A359]"] {
+  background: linear-gradient(135deg, #0ea5e9, #8b5cf6) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+.frost-scope [class*="bg-[#D4A359]"]:hover {
+  filter: brightness(1.06);
+}
+.frost-scope [class*="bg-[#D4A359]"] * {
+  color: #ffffff !important;
+}
+
+.frost-scope [class*="bg-[#34D399]"] {
+  background-color: #10b981 !important;
+  color: #ffffff !important;
+}
+.frost-scope [class*="bg-[#34D399]"] * {
+  color: #ffffff !important;
+}
+
+.frost-scope [class*="bg-[#60A5FA]"] {
+  background-color: #0ea5e9 !important;
+  color: #ffffff !important;
+}
+
+/* Paid-fallback red buttons MUST remain vivid red with white text */
+.frost-scope .paid-fallback-btn,
+.frost-scope [class*="bg-[#B91C1C]"],
+.frost-scope [class*="bg-[#DC2626]"] {
+  background: #dc2626 !important;
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  border-color: #ef4444 !important;
+}
+.frost-scope .paid-fallback-btn:hover,
+.frost-scope [class*="bg-[#B91C1C]"]:hover,
+.frost-scope [class*="bg-[#DC2626]"]:hover {
+  background: #ef4444 !important;
+  background-color: #ef4444 !important;
+}
+.frost-scope .paid-fallback-btn *,
+.frost-scope [class*="bg-[#B91C1C]"] *,
+.frost-scope [class*="bg-[#DC2626]"] * {
+  color: #ffffff !important;
 }

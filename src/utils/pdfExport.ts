@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { BookState, ChapterData, LanguageCode } from '../types/saga';
+import type { BookState, ChapterData, LanguageCode, SagaState } from '../types/saga';
 import { mirrorExportToProjectFolder } from './localExportMirror';
 import { countWords } from './storage';
 import {
@@ -994,4 +994,331 @@ export async function exportPhase2ChapterPdf(
   const filename = `libro-${book.bookNumber}-capitulo-${String(chapter.number).padStart(2, '0')}-${lang.toLowerCase()}.pdf`;
   void mirrorExportToProjectFolder(filename, doc.output('arraybuffer'));
   doc.save(filename);
+}
+
+export interface PrintPaperbackMargins {
+  innerMm: number;
+  outerMm: number;
+  topMm: number;
+  bottomMm: number;
+  leftMm: number;
+  rightMm: number;
+  contentWidthMm: number;
+}
+
+/**
+ * Computes mirrored 6×9" (152.4 × 228.6 mm) paperback margins with dynamic gutter
+ * based on estimated page count and odd (recto) vs even (verso) page side.
+ */
+export function computePrintPaperbackMargins(
+  pageNumber: number,
+  estimatedPages: number
+): PrintPaperbackMargins {
+  const innerMm =
+    estimatedPages > 500
+      ? 25.4
+      : estimatedPages > 300
+        ? 22
+        : estimatedPages >= 150
+          ? 19
+          : 16;
+  const outerMm = 12.7;
+  const topMm = 17;
+  const bottomMm = 17;
+  const isOddRecto = pageNumber % 2 === 1;
+  const leftMm = isOddRecto ? innerMm : outerMm;
+  const rightMm = isOddRecto ? outerMm : innerMm;
+  const contentWidthMm = 152.4 - innerMm - outerMm;
+  return { innerMm, outerMm, topMm, bottomMm, leftMm, rightMm, contentWidthMm };
+}
+
+export interface PrintPaperbackBuildResult {
+  doc: jsPDF;
+  filename: string;
+  totalPages: number;
+  chapterStartPages: number[];
+  blankPages: number[];
+}
+
+/**
+ * Builds a print-ready 6×9" (152.4 × 228.6 mm) paperback PDF with dynamic gutter,
+ * mirrored margins, recto chapter starts, running headers, and page numbers.
+ */
+export async function buildPrintPaperbackPdfDoc(
+  book: BookState,
+  _state?: SagaState | null,
+  lang: LanguageCode = 'ES'
+): Promise<PrintPaperbackBuildResult> {
+  const sortedChapters = [...book.chapters].sort((a, b) => a.number - b.number);
+  const writtenChapters = sortedChapters.filter((ch) => Boolean(ch.versions[lang]?.text?.trim()));
+  if (writtenChapters.length === 0) {
+    throw new Error(
+      `No hay capítulos redactados en ${lang} para ensamblar el PDF de impresión 6×9".`
+    );
+  }
+
+  const totalWords = writtenChapters.reduce(
+    (sum, ch) => sum + countWords(ch.versions[lang]?.text || ''),
+    0
+  );
+  const estimatedPages = Math.max(40, Math.round(totalWords / 275) + 12);
+
+  const assembly = book.assembly || {
+    coverTitle: book.title,
+    coverSubtitle: book.subtitle,
+    authorName: '',
+    tagline: 'Trilogía «Claire y Ethan» · Boston & Seattle',
+    seriesLabel: `Trilogía «Claire y Ethan» · Libro ${book.bookNumber}`,
+    creditsPage: '',
+    dedication: '',
+    prologue: '',
+    includeChapterIndex: true,
+    includePovInIndex: true,
+    epilogue: '',
+    authorNote: '',
+  };
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: [152.4, 228.6],
+    compress: true,
+  });
+
+  const { serif, sans } = await registerUnicodeFonts(doc);
+  const pageWidth = 152.4;
+  const pageHeight = 228.6;
+  const baseMargins = computePrintPaperbackMargins(1, estimatedPages);
+  const contentWidth = baseMargins.contentWidthMm;
+
+  const blankPages = new Set<number>();
+  const noHeaderPages = new Set<number>([1]);
+  const chapterStartPages: number[] = [];
+  const pageRunningChapterTitle = new Map<number, string>();
+
+  const currentMargins = () => computePrintPaperbackMargins(doc.getNumberOfPages(), estimatedPages);
+
+  const ensureRectoStart = (): number => {
+    doc.addPage();
+    let pageNum = doc.getNumberOfPages();
+    if (pageNum % 2 === 0) {
+      blankPages.add(pageNum);
+      noHeaderPages.add(pageNum);
+      doc.addPage();
+      pageNum = doc.getNumberOfPages();
+    }
+    return pageNum;
+  };
+
+  const renderPrintProseBlock = (
+    rawText: string,
+    startY: number,
+    runningTitle: string
+  ): number => {
+    let y = startY;
+    doc.setFont(serif, 'normal');
+    doc.setFontSize(10.5);
+    doc.setTextColor(22, 22, 22);
+
+    const paragraphs = cleanPdfText(rawText, true)
+      .split(/\n{2,}|\n/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    for (const para of paragraphs) {
+      const lines = doc.splitTextToSize(para, contentWidth);
+      for (const line of lines) {
+        const m = currentMargins();
+        if (y > pageHeight - m.bottomMm - 4) {
+          doc.addPage();
+          const newPage = doc.getNumberOfPages();
+          pageRunningChapterTitle.set(newPage, runningTitle);
+          y = m.topMm + 7;
+          doc.setFont(serif, 'normal');
+          doc.setFontSize(10.5);
+          doc.setTextColor(22, 22, 22);
+        }
+        const activeM = currentMargins();
+        if (isSceneBreak(para)) {
+          const centerX = activeM.leftMm + contentWidth / 2;
+          doc.text(line, centerX, y, { align: 'center' });
+        } else {
+          doc.text(line, activeM.leftMm, y);
+        }
+        y += 4.9;
+      }
+      y += 2.2;
+    }
+    return y;
+  };
+
+  // PAGE 1 (Recto): Title Page
+  const p1Margins = computePrintPaperbackMargins(1, estimatedPages);
+  const p1CenterX = p1Margins.leftMm + contentWidth / 2;
+  doc.setFont(sans, 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(110, 85, 45);
+  doc.text(
+    cleanPdfText(assembly.seriesLabel || `TRILOGÍA «CLAIRE Y ETHAN» · LIBRO ${book.bookNumber}`, false).toUpperCase(),
+    p1CenterX,
+    46,
+    { align: 'center' }
+  );
+
+  doc.setFont(serif, 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(18, 18, 18);
+  const titleLines = doc.splitTextToSize(
+    cleanPdfText(assembly.coverTitle || book.title, false),
+    contentWidth - 6
+  );
+  doc.text(titleLines, p1CenterX, 82, { align: 'center', lineHeightFactor: 1.25 });
+
+  let titleY = 82 + titleLines.length * 9.5 + 6;
+  if (assembly.coverSubtitle?.trim()) {
+    doc.setFont(serif, 'italic');
+    doc.setFontSize(11);
+    doc.setTextColor(75, 75, 75);
+    const subLines = doc.splitTextToSize(cleanPdfText(assembly.coverSubtitle, false), contentWidth - 10);
+    doc.text(subLines, p1CenterX, titleY, { align: 'center', lineHeightFactor: 1.35 });
+  }
+
+  if (assembly.authorName?.trim()) {
+    doc.setFont(serif, 'bold');
+    doc.setFontSize(12.5);
+    doc.setTextColor(30, 30, 30);
+    doc.text(cleanPdfText(assembly.authorName, false), p1CenterX, pageHeight - 36, {
+      align: 'center',
+    });
+  }
+
+  // Page 2 (Verso): Credits page if provided
+  if (assembly.creditsPage?.trim()) {
+    doc.addPage();
+    const p2 = doc.getNumberOfPages();
+    noHeaderPages.add(p2);
+    const m = currentMargins();
+    doc.setFont(serif, 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(70, 70, 70);
+    const creditLines = doc.splitTextToSize(cleanPdfText(assembly.creditsPage, false), contentWidth);
+    doc.text(creditLines, m.leftMm, pageHeight - m.bottomMm - creditLines.length * 4 - 8, {
+      lineHeightFactor: 1.4,
+    });
+  }
+
+  // Dedication (Recto)
+  if (assembly.dedication?.trim()) {
+    const dedPage = ensureRectoStart();
+    noHeaderPages.add(dedPage);
+    const m = currentMargins();
+    doc.setFont(serif, 'italic');
+    doc.setFontSize(11);
+    doc.setTextColor(45, 45, 45);
+    const dedLines = doc.splitTextToSize(cleanPdfText(assembly.dedication, false), contentWidth - 14);
+    doc.text(dedLines, m.leftMm + contentWidth / 2, 92, { align: 'center', lineHeightFactor: 1.45 });
+  }
+
+  // Prologue (Recto)
+  if (assembly.prologue?.trim()) {
+    const proPage = ensureRectoStart();
+    noHeaderPages.add(proPage);
+    pageRunningChapterTitle.set(proPage, 'Prólogo');
+    const m = currentMargins();
+    doc.setFont(serif, 'bold');
+    doc.setFontSize(16);
+    doc.setTextColor(20, 20, 20);
+    doc.text('Prólogo', m.leftMm + contentWidth / 2, 42, { align: 'center' });
+    renderPrintProseBlock(assembly.prologue, 56, 'Prólogo');
+  }
+
+  // Chapters (Each starts on an odd / recto page)
+  for (const ch of writtenChapters) {
+    const version = ch.versions[lang]!;
+    const chTitle = cleanPdfText(version.translatedTitle || ch.title, false);
+    const startPage = ensureRectoStart();
+    chapterStartPages.push(startPage);
+    noHeaderPages.add(startPage);
+    pageRunningChapterTitle.set(startPage, `Cap. ${String(ch.number).padStart(2, '0')} · ${chTitle}`);
+
+    const m = currentMargins();
+    const centerX = m.leftMm + contentWidth / 2;
+    let y = 38;
+
+    doc.setFont(sans, 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(125, 96, 48);
+    doc.text(`CAPÍTULO ${String(ch.number).padStart(2, '0')}`, centerX, y, { align: 'center' });
+    y += 8;
+
+    doc.setFont(serif, 'bold');
+    doc.setFontSize(15.5);
+    doc.setTextColor(18, 18, 18);
+    const chTitleLines = doc.splitTextToSize(chTitle, contentWidth - 8);
+    doc.text(chTitleLines, centerX, y, { align: 'center', lineHeightFactor: 1.25 });
+    y += chTitleLines.length * 7 + 4;
+
+    doc.setDrawColor(190, 185, 175);
+    doc.setLineWidth(0.25);
+    doc.line(centerX - 14, y, centerX + 14, y);
+    y += 10;
+
+    const bodyWithoutHeading = stripLeadingChapterHeading(version.text);
+    renderPrintProseBlock(bodyWithoutHeading, y, chTitle);
+  }
+
+  // Epilogue (Recto)
+  if (assembly.epilogue?.trim()) {
+    const epiPage = ensureRectoStart();
+    noHeaderPages.add(epiPage);
+    pageRunningChapterTitle.set(epiPage, 'Epílogo');
+    const m = currentMargins();
+    doc.setFont(serif, 'bold');
+    doc.setFontSize(16);
+    doc.setTextColor(20, 20, 20);
+    doc.text('Epílogo', m.leftMm + contentWidth / 2, 42, { align: 'center' });
+    renderPrintProseBlock(assembly.epilogue, 56, 'Epílogo');
+  }
+
+  // Running headers & page numbers
+  const totalPages = doc.getNumberOfPages();
+  const bookHeaderTitle = cleanPdfText(assembly.coverTitle || book.title, false);
+  for (let p = 1; p <= totalPages; p++) {
+    if (blankPages.has(p) || p === 1) continue;
+    doc.setPage(p);
+    const m = computePrintPaperbackMargins(p, totalPages);
+    doc.setFont(sans, 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(120, 120, 120);
+
+    if (!noHeaderPages.has(p)) {
+      if (p % 2 === 0) {
+        doc.text(bookHeaderTitle, m.leftMm, 11.5);
+      } else {
+        const rightTitle = pageRunningChapterTitle.get(p) || bookHeaderTitle;
+        doc.text(rightTitle, pageWidth - m.rightMm, 11.5, { align: 'right' });
+      }
+    }
+
+    doc.text(`${p}`, m.leftMm + contentWidth / 2, pageHeight - 10, { align: 'center' });
+  }
+
+  const filename = `libro-${book.bookNumber}-claire-y-ethan-print-6x9-${lang.toLowerCase()}.pdf`;
+  return { doc, filename, totalPages, chapterStartPages, blankPages: [...blankPages] };
+}
+
+/**
+ * Exports a print-ready 6×9" (152.4 × 228.6 mm) paperback PDF with dynamic gutter,
+ * mirrored margins, recto chapter starts, running headers, and page numbers.
+ */
+export async function exportPrintPaperbackPdf(
+  book: BookState,
+  state?: SagaState | null,
+  lang: LanguageCode = 'ES'
+): Promise<void> {
+  const { doc, filename } = await buildPrintPaperbackPdfDoc(book, state, lang);
+  void mirrorExportToProjectFolder(filename, doc.output('arraybuffer'));
+  if (typeof document !== 'undefined') {
+    doc.save(filename);
+  }
 }

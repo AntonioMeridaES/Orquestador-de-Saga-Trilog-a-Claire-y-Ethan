@@ -1,20 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  AlertTriangle,
   Check,
   CheckCircle2,
   Cloud,
   CloudUpload,
   Download,
+  Library,
   Loader2,
   Lock,
-  LogOut,
+  Plus,
   RefreshCw,
-  Wallet,
 } from 'lucide-react';
 import type { BookNumber, BookState, VolumeChronicle } from '../types/saga';
-import { formatEur, type EffectiveBudgetSummary } from '../utils/costEstimator';
+import {
+  DEFAULT_UNIVERSE_ID,
+  type CreateUniverseDto,
+  type UniverseId,
+  type UniverseIndexEntry,
+} from '../types/universe';
+import type { EffectiveBudgetSummary } from '../utils/costEstimator';
 import { getBookValidationStats } from '../utils/storage';
+import { UniverseCreateModal } from './UniverseCreateModal';
 
 export type WorkspaceTab = 'bible' | 'phase1' | 'phase2' | 'phase3' | 'export';
 
@@ -37,6 +43,15 @@ export interface DriveStatusProps {
   onDisconnect: () => void;
 }
 
+export interface UniverseSwitcherProps {
+  activeUniverseId: UniverseId;
+  universes: UniverseIndexEntry[];
+  switching: boolean;
+  creating: boolean;
+  onSelectUniverse: (id: UniverseId) => void;
+  onCreateUniverse: (dto: CreateUniverseDto) => Promise<void>;
+}
+
 interface TopBarProps {
   activeTab: WorkspaceTab;
   onTabChange: (tab: WorkspaceTab) => void;
@@ -47,6 +62,7 @@ interface TopBarProps {
   onExportBackup: () => void;
   drive: DriveStatusProps;
   budget: BudgetBarProps;
+  universe?: UniverseSwitcherProps;
 }
 
 function formatSyncTime(iso: string | null): string {
@@ -70,45 +86,29 @@ export const TopBar: React.FC<TopBarProps> = ({
   chronicles,
   onExportBackup,
   drive,
-  budget,
+  universe,
 }) => {
-  const [budgetOpen, setBudgetOpen] = useState(false);
-  const [limitDraft, setLimitDraft] = useState(String(budget.summary.limitEur));
-  const [initialDraft, setInitialDraft] = useState(String(budget.summary.initialSpentEur));
-  const budgetRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setLimitDraft(budget.summary.limitEur.toFixed(2));
-    setInitialDraft(budget.summary.initialSpentEur.toFixed(2));
-  }, [budget.summary.limitEur, budget.summary.initialSpentEur, budgetOpen]);
-
-  useEffect(() => {
-    if (!budgetOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (budgetRef.current && !budgetRef.current.contains(e.target as Node)) {
-        setBudgetOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [budgetOpen]);
-
-  const handleSaveBudget = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsedLimit = Number(limitDraft.replace(',', '.'));
-    const parsedInitial = Number(initialDraft.replace(',', '.'));
-    budget.onUpdateBudget({
-      limitEur: Number.isFinite(parsedLimit) && parsedLimit >= 0 ? parsedLimit : budget.summary.limitEur,
-      initialSpentEur:
-        Number.isFinite(parsedInitial) && parsedInitial >= 0
-          ? parsedInitial
-          : budget.summary.initialSpentEur,
-    });
-    setBudgetOpen(false);
-  };
-
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const currentBook = books[activeBook];
   const currentValidation = getBookValidationStats(currentBook);
+  const activeUniverseEntry = universe?.universes.find(
+    (u) => u.id === universe.activeUniverseId
+  );
+  const isDefaultUniverse = !universe || universe.activeUniverseId === DEFAULT_UNIVERSE_ID;
+  const activeUniverseDisplayName =
+    activeUniverseEntry?.name ||
+    (isDefaultUniverse ? 'Trilogía Claire y Ethan' : universe!.activeUniverseId);
+  const reloadStateTooltip = isDefaultUniverse
+    ? 'Recargar estado desde data/orquestador_saga_claire_y_ethan_cloud.json'
+    : `Recargar estado desde data/universes/${universe!.activeUniverseId}/state.json`;
+  const visibleBookCount = Math.min(3, Math.max(1, activeUniverseEntry?.bookCount ?? 3));
+  const visibleBooks = ([1, 2, 3] as BookNumber[]).slice(0, visibleBookCount);
+  const bookGridClass =
+    visibleBookCount === 1
+      ? 'grid grid-cols-1 gap-3'
+      : visibleBookCount === 2
+        ? 'grid grid-cols-1 md:grid-cols-2 gap-3'
+        : 'grid grid-cols-1 md:grid-cols-3 gap-3';
 
   const navItems: Array<{ id: WorkspaceTab; label: string; locked?: boolean }> = [
     { id: 'bible', label: 'Biblia y Crónicas' },
@@ -119,23 +119,67 @@ export const TopBar: React.FC<TopBarProps> = ({
   ];
 
   const syncedTimeLabel = formatSyncTime(drive.lastSyncedAt);
-  const hasHealthyCredit = budget.apiKeyReady && budget.summary.remainingEur >= 0.1;
 
   return (
-    <div className="bg-[#0B0C0E] border-b border-[#22262E]">
-      {/* Top Studio Header */}
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 sm:px-6 min-h-16 py-2 lg:py-0 max-w-[1680px] mx-auto">
-        {/* Zone 1: Brand wordmark */}
+    <div className="flex flex-col gap-3">
+      {/* Floating Capsule Header */}
+      <header
+        style={{
+          background: 'var(--glass-bg-elevated)',
+          backdropFilter: 'var(--glass-blur)',
+          WebkitBackdropFilter: 'var(--glass-blur)',
+          border: '1px solid var(--glass-border)',
+          boxShadow: 'var(--glass-shadow)',
+        }}
+        className="rounded-[28px] lg:rounded-full px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
+      >
+        {/* Zone 1: 40x40px Inline SVG Square Logo + Title & Subtitle */}
         <button
           type="button"
           onClick={() => onTabChange('phase1')}
-          className="font-editorial text-lg font-semibold tracking-tight text-[#F5F2EB] whitespace-nowrap shrink-0 hover:text-[#D4A359] transition-colors cursor-pointer"
+          className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 cursor-pointer group"
         >
-          Orquestador de Saga
+          <span
+            className="w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 shadow-sm"
+            style={{ background: 'linear-gradient(135deg, #0ea5e9, #8b5cf6)' }}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 5.5C4 4.67157 4.67157 4 5.5 4H10.5C11.3284 4 12 4.67157 12 5.5V19.5C12 18.6716 11.3284 18 10.5 18H5.5C4.67157 18 4 18.6716 4 19.5V5.5Z"
+                stroke="#ffffff"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M20 5.5C20 4.67157 19.3284 4 18.5 4H13.5C12.6716 4 12 4.67157 12 5.5V19.5C12 18.6716 12.6716 18 13.5 18H18.5C19.3284 18 20 18.6716 20 19.5V5.5Z"
+                stroke="#ffffff"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <span className="flex flex-col">
+            <span className="text-sm sm:text-[15px] font-bold tracking-tight text-[#0f172a] group-hover:text-[#0ea5e9] transition-colors leading-tight">
+              Orquestador de Saga
+            </span>
+            <span className="text-[11px] font-medium text-[#64748b] leading-tight">
+              {activeUniverseDisplayName}
+            </span>
+          </span>
         </button>
 
-        {/* Zone 2: Workflow navigation links */}
-        <nav aria-label="Navegación principal" className="flex items-center gap-5 lg:gap-6 overflow-x-auto">
+        {/* Zone 2: Pill Navigation */}
+        <nav
+          aria-label="Navegación principal"
+          className="flex items-center gap-1.5 overflow-x-auto py-0.5 px-1 rounded-full bg-white/50 border border-white/80"
+        >
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -143,23 +187,25 @@ export const TopBar: React.FC<TopBarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onTabChange(item.id)}
-                className={`relative h-12 lg:h-16 flex items-center gap-1.5 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   isActive
-                    ? 'text-[#F5F2EB]'
-                    : 'text-[#8E939E] hover:text-[#DFDCD5]'
+                    ? 'bg-gradient-to-r from-[#0ea5e9] to-[#8b5cf6] text-white shadow-sm'
+                    : 'text-[#475569] hover:text-[#0f172a] hover:bg-white/75'
                 }`}
               >
-                {item.locked && <Lock className="w-3.5 h-3.5 text-[#757A85]" aria-hidden="true" />}
-                <span>{item.label}</span>
-                {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#D4A359]" />
+                {item.locked && (
+                  <Lock
+                    className={`w-3 h-3 ${isActive ? 'text-white/90' : 'text-[#64748b]'}`}
+                    aria-hidden="true"
+                  />
                 )}
+                <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        {/* Zone 3: Google Drive Sync + Export Backup */}
+        {/* Zone 3: Local Sync + Local Mode Pill + Backup */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {!drive.connected ? (
             <div className="inline-flex flex-wrap items-center gap-1.5">
@@ -167,30 +213,13 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 disabled={drive.connecting}
                 onClick={drive.onConnect}
-                title="Conectar Google Drive para sincronizar en Libro_Trilogía «Claire y Ethan»"
-                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#1F1F1F] bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#DADCE0] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title="Conectar Google Drive o carpeta local del proyecto"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0f172a] bg-white/85 hover:bg-white border border-slate-200/80 disabled:opacity-60 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
               >
                 {drive.connecting ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#4285F4]" aria-hidden="true" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0ea5e9]" aria-hidden="true" />
                 ) : (
-                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-                    />
-                  </svg>
+                  <Cloud className="w-3.5 h-3.5 text-[#0ea5e9]" aria-hidden="true" />
                 )}
                 <span>{drive.connecting ? 'Conectando...' : 'Conectar Carpeta Local'}</span>
               </button>
@@ -199,10 +228,10 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 disabled={drive.connecting}
                 onClick={drive.onReconnect}
-                title="Recargar estado desde data/orquestador_saga_claire_y_ethan_cloud.json"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-[#F5F2EB] bg-[#14171D] hover:bg-[#1C2029] border border-[#2A303C] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title={reloadStateTooltip}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#475569] hover:text-[#0f172a] bg-white/75 hover:bg-white border border-white/80 disabled:opacity-50 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[#D4A359]" aria-hidden="true" />
+                <RefreshCw className="w-3.5 h-3.5 text-[#0ea5e9]" aria-hidden="true" />
                 <span>Recargar del Proyecto</span>
               </button>
             </div>
@@ -210,12 +239,12 @@ export const TopBar: React.FC<TopBarProps> = ({
             <div className="inline-flex flex-wrap items-center gap-1.5">
               <div
                 title="Sincronizado con carpeta local data/ y libros/"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#A7F3D0] bg-[#0F241B] border border-[#226243] rounded-md whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#047857] bg-[#10b981]/12 border border-[#10b981]/30 rounded-full whitespace-nowrap"
               >
                 {drive.syncing ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#34D399]" aria-hidden="true" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#10b981]" aria-hidden="true" />
                 ) : (
-                  <Check className="w-3.5 h-3.5 text-[#34D399]" aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 text-[#10b981]" aria-hidden="true" />
                 )}
                 <span>
                   {drive.syncing
@@ -231,9 +260,9 @@ export const TopBar: React.FC<TopBarProps> = ({
                 disabled={drive.syncing}
                 onClick={drive.onManualSave}
                 title="Guardar ahora en data/ y libros/"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#E5FAF0] bg-[#143326] hover:bg-[#1B4634] border border-[#2A7250] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#047857] bg-white/80 hover:bg-white border border-[#10b981]/35 disabled:opacity-50 rounded-full transition-colors whitespace-nowrap cursor-pointer"
               >
-                <CloudUpload className="w-3.5 h-3.5 text-[#34D399]" aria-hidden="true" />
+                <CloudUpload className="w-3.5 h-3.5 text-[#10b981]" aria-hidden="true" />
                 <span>Guardar en Proyecto</span>
               </button>
 
@@ -241,25 +270,24 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 disabled={drive.syncing || drive.connecting}
                 onClick={drive.onReconnect}
-                title="Recargar estado desde data/orquestador_saga_claire_y_ethan_cloud.json"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-[#F5F2EB] bg-[#14171D] hover:bg-[#1C2029] border border-[#2A303C] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                title={reloadStateTooltip}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#475569] hover:text-[#0f172a] bg-white/75 hover:bg-white border border-white/80 disabled:opacity-50 rounded-full transition-colors whitespace-nowrap cursor-pointer"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[#D4A359]" aria-hidden="true" />
+                <RefreshCw className="w-3.5 h-3.5 text-[#0ea5e9]" aria-hidden="true" />
                 <span>Recargar del Proyecto</span>
               </button>
             </div>
           )}
 
-          {/* Local Mode Indicator (no API credit / balance UI) */}
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono rounded-md border bg-[#0F2019] border-[#215C41] text-[#A7F3D0] whitespace-nowrap">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399] shrink-0" aria-hidden="true" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded-full border border-[#10b981]/30 bg-[#10b981]/12 text-[#047857] whitespace-nowrap">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#10b981] shrink-0" aria-hidden="true" />
             <span>Modo Local (Antigravity)</span>
           </div>
 
           <button
             type="button"
             onClick={onExportBackup}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0B0C0E] bg-[#D4A359] hover:bg-[#E2B56E] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#0ea5e9] to-[#8b5cf6] hover:brightness-105 rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Exportar Backup</span>
@@ -267,79 +295,162 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </header>
 
-      {/* Selector Superior de Volumen (Trilogía Claire y Ethan) */}
-      <div className="border-t border-[#1B1E25] bg-[#101216]">
-        <div className="max-w-[1680px] mx-auto px-4 sm:px-6 py-2.5 grid grid-cols-1 md:grid-cols-3 gap-3">
-          {([1, 2, 3] as BookNumber[]).map((num) => {
-            const book = books[num];
-            const isSelected = activeBook === num;
-            const valStats = getBookValidationStats(book);
-            const totalCount = book.chapters.length;
-            const hasChronicle = Boolean(chronicles[num]);
-            const allMiniReady =
-              totalCount > 0 && book.chapters.every((c) => Boolean(c.miniBookExcerpts?.ES?.trim()));
-            const isPhase1Ready = Boolean(
-              allMiniReady && (!book.phase1Audit || book.phase1Audit.agent2B.score >= 6)
-            );
-            const isCert10 = Boolean(
-              book.phase1Audit?.bothCertified &&
-                book.phase1Audit.agent2A.score === 10 &&
-                book.phase1Audit.agent2B.score === 10
-            );
+      {/* Multi-Universe Selector Bar */}
+      {universe && (
+        <div
+          style={{
+            background: 'var(--glass-bg-card)',
+            backdropFilter: 'var(--glass-blur)',
+            WebkitBackdropFilter: 'var(--glass-blur)',
+            border: '1px solid var(--glass-border)',
+            boxShadow: '0 10px 26px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
+          }}
+          className="rounded-full px-4 py-2 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold text-[#0ea5e9] whitespace-nowrap">
+              {universe.switching ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Library className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              <span>Universo activo</span>
+            </span>
 
-            const statusText = hasChronicle
-              ? 'Cerrado · Crónica consolidada'
-              : valStats.allValidated
-                ? `Fase 3 lista · ${valStats.validated}/${totalCount} validados`
-                : book.phase1Approved
-                  ? `Fase 2 · ${valStats.validated}/${totalCount || book.targetChapterCount} validados`
-                  : isCert10 && allMiniReady
-                    ? `Fase 1 certificada 10/10 · ${totalCount} caps`
-                    : isPhase1Ready
-                      ? `Fase 1 lista para aprobar · ${totalCount} caps`
-                      : totalCount > 0
-                        ? `Fase 1 en progreso · ${totalCount} caps`
-                        : `Pendiente · ${book.targetChapterCount} caps`;
+            <select
+              aria-label="Seleccionar universo editorial"
+              value={universe.activeUniverseId}
+              disabled={universe.switching || universe.creating}
+              onChange={(e) => universe.onSelectUniverse(e.target.value)}
+              className="px-3.5 py-1.5 rounded-full bg-white/85 hover:bg-white border border-slate-200/80 text-xs font-semibold text-[#0f172a] focus:outline-none focus:border-[#0ea5e9] disabled:opacity-60 cursor-pointer max-w-[300px] truncate"
+            >
+              {(universe.universes.length > 0
+                ? universe.universes
+                : [
+                    {
+                      id: universe.activeUniverseId,
+                      name: activeUniverseDisplayName,
+                      subtitle: '',
+                      bookCount: 3,
+                      createdAt: '',
+                      updatedAt: '',
+                      revision: null,
+                    },
+                  ]
+              ).map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name} ({entry.id})
+                </option>
+              ))}
+            </select>
 
-            return (
-              <button
-                key={num}
-                type="button"
-                onClick={() => onBookChange(num)}
-                className={`text-left px-4 py-2.5 rounded-md border transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#171A20] border-[#D4A359]/60'
-                    : 'bg-transparent border-[#22262E] hover:border-[#343A46] hover:bg-[#13161B]'
-                }`}
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span
-                    className={`text-xs font-mono tabular-nums flex items-center gap-1.5 ${
-                      isSelected ? 'text-[#D4A359]' : 'text-[#848A96]'
-                    }`}
-                  >
-                    <span>Libro {num}</span>
-                    {drive.connected && isSelected && (
-                      <Cloud className="w-3 h-3 text-[#34D399]" aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="text-[11px] font-mono tabular-nums text-[#8A909C] truncate">
-                    {statusText}
-                  </span>
-                </div>
-                <p
-                  className={`font-editorial text-[14.5px] leading-snug mt-0.5 truncate ${
-                    isSelected ? 'text-[#F5F2EB] font-medium' : 'text-[#B8B5AE]'
-                  }`}
-                  title={book.title}
-                >
-                  {book.title}
-                </p>
-              </button>
-            );
-          })}
+            {activeUniverseEntry?.subtitle && (
+              <span className="hidden lg:inline text-[11px] text-[#64748b] truncate max-w-[360px]">
+                {activeUniverseEntry.subtitle}
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={universe.switching || universe.creating}
+            onClick={() => setCreateModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-[#0f172a] bg-white/85 hover:bg-white border border-[#0ea5e9]/35 hover:border-[#0ea5e9]/60 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#0ea5e9]" aria-hidden="true" />
+            <span>Nuevo Universo</span>
+          </button>
         </div>
+      )}
+
+      {/* Book Pills Selector */}
+      <div className={bookGridClass}>
+        {visibleBooks.map((num) => {
+          const book = books[num];
+          const isSelected = activeBook === num;
+          const valStats = getBookValidationStats(book);
+          const totalCount = book.chapters.length;
+          const hasChronicle = Boolean(chronicles[num]);
+          const allMiniReady =
+            totalCount > 0 && book.chapters.every((c) => Boolean(c.miniBookExcerpts?.ES?.trim()));
+          const isPhase1Ready = Boolean(
+            allMiniReady && (!book.phase1Audit || book.phase1Audit.agent2B.score >= 6)
+          );
+          const isCert10 = Boolean(
+            book.phase1Audit?.bothCertified &&
+              book.phase1Audit.agent2A.score === 10 &&
+              book.phase1Audit.agent2B.score === 10
+          );
+
+          const statusText = hasChronicle
+            ? 'Cerrado · Crónica consolidada'
+            : valStats.allValidated
+              ? `Fase 3 lista · ${valStats.validated}/${totalCount} validados`
+              : book.phase1Approved
+                ? `Fase 2 · ${valStats.validated}/${totalCount || book.targetChapterCount} validados`
+                : isCert10 && allMiniReady
+                  ? `Fase 1 certificada 10/10 · ${totalCount} caps`
+                  : isPhase1Ready
+                    ? `Fase 1 lista para aprobar · ${totalCount} caps`
+                    : totalCount > 0
+                      ? `Fase 1 en progreso · ${totalCount} caps`
+                      : `Pendiente · ${book.targetChapterCount} caps`;
+
+          return (
+            <button
+              key={num}
+              type="button"
+              onClick={() => onBookChange(num)}
+              style={{
+                background: isSelected ? 'var(--glass-bg-elevated)' : 'var(--glass-bg-pill)',
+                backdropFilter: 'var(--glass-blur)',
+                WebkitBackdropFilter: 'var(--glass-blur)',
+                boxShadow: isSelected
+                  ? '0 14px 32px rgba(14, 165, 233, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95)'
+                  : '0 8px 20px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+              }}
+              className={`text-left px-5 py-3 rounded-[20px] border transition-all cursor-pointer ${
+                isSelected
+                  ? 'border-[#0ea5e9]/60 ring-1 ring-[#0ea5e9]/25'
+                  : 'border-white/80 hover:border-[#0ea5e9]/40'
+              }`}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span
+                  className={`text-xs font-mono font-semibold tabular-nums flex items-center gap-1.5 ${
+                    isSelected ? 'text-[#0ea5e9]' : 'text-[#64748b]'
+                  }`}
+                >
+                  <span>Libro {num}</span>
+                  {drive.connected && isSelected && (
+                    <Cloud className="w-3 h-3 text-[#10b981]" aria-hidden="true" />
+                  )}
+                </span>
+                <span className="text-[11px] font-mono tabular-nums text-[#64748b] truncate">
+                  {statusText}
+                </span>
+              </div>
+              <p
+                className={`text-[14.5px] leading-snug mt-0.5 truncate ${
+                  isSelected ? 'text-[#0f172a] font-bold' : 'text-[#475569] font-medium'
+                }`}
+                title={book.title}
+              >
+                {book.title}
+              </p>
+            </button>
+          );
+        })}
       </div>
+
+      {universe && (
+        <UniverseCreateModal
+          open={createModalOpen}
+          isSubmitting={universe.creating}
+          onCreate={universe.onCreateUniverse}
+          onClose={() => setCreateModalOpen(false)}
+        />
+      )}
     </div>
   );
 };

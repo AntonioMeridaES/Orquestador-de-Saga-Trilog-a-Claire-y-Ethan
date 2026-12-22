@@ -1,6 +1,15 @@
+import { DEFAULT_UNIVERSE_ID, type UniverseId } from '../types/universe';
+
+let activeExportUniverseId: UniverseId = DEFAULT_UNIVERSE_ID;
+
+export function setActiveExportUniverseId(universeId: UniverseId): void {
+  activeExportUniverseId = universeId || DEFAULT_UNIVERSE_ID;
+}
+
 export async function mirrorExportToProjectFolder(
   filename: string,
-  bytes: ArrayBuffer | Uint8Array
+  bytes: ArrayBuffer | Uint8Array,
+  universeId?: UniverseId
 ): Promise<void> {
   try {
     const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -13,7 +22,11 @@ export async function mirrorExportToProjectFolder(
     await fetch('/api/export/save-local', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename, base64 }),
+      body: JSON.stringify({
+        universeId: universeId || activeExportUniverseId,
+        filename,
+        base64,
+      }),
     });
   } catch {
     // Never block browser download if local mirror fails

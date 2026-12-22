@@ -1,4 +1,5 @@
 import type { AuditReport } from '../types/saga';
+import { DEFAULT_UNIVERSE_ID } from '../types/universe';
 
 export const EDITORIAL_CONTROL_VERSION = 'continuidad-2026-12-05-v2';
 export const REVIEW_CATEGORIES = {
@@ -60,7 +61,14 @@ export function isUnusableReview(report?: AuditReport): boolean {
 }
 
 /** Conservative, explicit checks. Flags issues; never rewrites fiction or awards a score. */
-export function localEditorialIssues(book: number, chapter: number, text: string, rules: string): string[] {
+export function localEditorialIssues(
+  book: number,
+  chapter: number,
+  text: string,
+  rules: string,
+  universeId = DEFAULT_UNIVERSE_ID
+): string[] {
+  if (universeId !== DEFAULT_UNIVERSE_ID) return [];
   if (book !== 1) return [];
   const issues: string[] = [];
   if (chapter >= 7 && chapter <= 44 && /NOMBRES|nombre de pila/i.test(rules)) {
