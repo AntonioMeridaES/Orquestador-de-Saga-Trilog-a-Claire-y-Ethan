@@ -164,6 +164,17 @@ export default function App() {
   const lastLoggedRetryKeyRef = useRef<string | null>(null);
   const [quotaSnapshot, setQuotaSnapshot] = useState<FreeQuotaSnapshot | null>(null);
   const [showLogDrawer, setShowLogDrawer] = useState(false);
+  const [busyElapsedSec, setBusyElapsedSec] = useState(0);
+
+  useEffect(() => {
+    if (!isBusy) {
+      setBusyElapsedSec(0);
+      return;
+    }
+    setBusyElapsedSec(0);
+    const timer = window.setInterval(() => setBusyElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [isBusy]);
 
   const refreshQuota = useCallback(async () => {
     try {
@@ -3529,6 +3540,85 @@ export default function App() {
         {/* Main Editorial Studio — 100% Centered Single-Axis Workspace */}
         <div className="flex-1 w-full">
           <main className="w-full max-w-[1160px] mx-auto min-w-0">
+            {isBusy && (() => {
+              const label = activeOpLabel || 'Procesando operación con los agentes…';
+              const isRetry = /503|429|reintento|saturad|espera/i.test(label);
+              const basePct = /Revisor 2B.*vuelta 2/i.test(label)
+                ? 90
+                : /Revisor 2B/i.test(label)
+                  ? 80
+                  : /Revisor 2A.*vuelta 2/i.test(label)
+                    ? 70
+                    : /Revisor 2A/i.test(label)
+                      ? 55
+                      : /Continuidad global/i.test(label)
+                        ? 60
+                        : /Corrección conjunta/i.test(label)
+                          ? 45
+                          : /transcreando|Auditar|Auditoría|Certificación|Ensamblaje|Crónica|Esbozo/i.test(label)
+                            ? 50
+                            : /Comprobando|Sincroniz|Cargando/i.test(label)
+                              ? 40
+                              : /Escritura|Redactando/i.test(label)
+                                ? 25
+                                : /Pausa/i.test(label)
+                                  ? 15
+                                  : 30;
+              // Gently advance up to +12% while waiting inside a long call so the user always sees live progress
+              const pct = isRetry ? basePct : Math.min(96, basePct + Math.min(12, Math.floor(busyElapsedSec / 4)));
+              const mins = Math.floor(busyElapsedSec / 60);
+              const secs = String(busyElapsedSec % 60).padStart(2, '0');
+              return (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className={`mb-5 px-5 py-4 rounded-[20px] backdrop-blur-xl border shadow-sm space-y-2.5 ${
+                    isRetry
+                      ? 'bg-[#f59e0b]/15 border-[#f59e0b]/45 text-[#92400e]'
+                      : 'bg-white/80 border-white/90 text-[#0f172a]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full shrink-0 animate-pulse ${
+                          isRetry ? 'bg-[#f59e0b]' : 'bg-[#0ea5e9]'
+                        }`}
+                      />
+                      <span className="text-xs font-semibold truncate">{label}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-[11px] text-[#64748b] tabular-nums">{mins}:{secs}</span>
+                      <span className="font-mono text-xs font-bold tabular-nums">{pct}%</span>
+                      <button
+                        type="button"
+                        onClick={() => setShowLogDrawer(true)}
+                        className="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/85 hover:bg-white text-[#0ea5e9] border border-[#0ea5e9]/35 cursor-pointer"
+                      >
+                        Ver log en vivo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleStopOperation}
+                        className="px-3 py-1 rounded-full text-[11px] font-semibold bg-[#ef4444]/12 hover:bg-[#ef4444]/20 text-[#b91c1c] border border-[#ef4444]/35 cursor-pointer"
+                      >
+                        Detener
+                      </button>
+                    </div>
+                  </div>
+                  <div className="w-full h-2.5 rounded-full bg-slate-200/80 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        isRetry
+                          ? 'bg-[#f59e0b] animate-pulse'
+                          : 'bg-gradient-to-r from-[#0ea5e9] to-[#8b5cf6] animate-pulse'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })()}
             {activeTab !== 'phase2' && (
               <FreeQuotaPanel isBusy={isBusy} quota={quotaSnapshot} onRefresh={refreshQuota} />
             )}
