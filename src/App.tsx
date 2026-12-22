@@ -639,7 +639,15 @@ export default function App() {
           stateRef.current = hydrated;
           setState(hydrated);
           setPhase2ChapterNum(val.nextUnlockedChapter);
-          setDriveLastSyncedAt(existingFile.modifiedTime || new Date().toISOString());
+          setDriveLastSyncedAt(
+            new Date(
+              Math.max(
+                Date.parse(existingFile.modifiedTime || '') || 0,
+                Date.parse(hydrated.lastSavedAt || '') || 0,
+                Date.now()
+              )
+            ).toISOString()
+          );
           setDriveAutoSyncAuthorized(true);
           driveAutoSyncRef.current = true;
           setImportNotice(summary);
@@ -842,7 +850,14 @@ export default function App() {
     setDriveSyncing(true);
     try {
       const meta = await uploadCloudBackupFile(token, stateRef.current, undefined, activeUniverseIdRef.current);
-      setDriveLastSyncedAt(meta.modifiedTime || new Date().toISOString());
+      setDriveLastSyncedAt(
+        new Date(
+          Math.max(
+            Date.parse(meta.modifiedTime || '') || 0,
+            Date.parse(stateRef.current.lastSavedAt || '') || 0
+          )
+        ).toISOString()
+      );
       setDriveConnected(true);
       if (authRequired) {
         await handleCloudSyncReconcile();
@@ -858,7 +873,8 @@ export default function App() {
     driveConnected &&
       !driveSyncing &&
       driveLastSyncedAt &&
-      (!state.lastSavedAt || Date.parse(driveLastSyncedAt) >= Date.parse(state.lastSavedAt))
+      (!state.lastSavedAt ||
+        Date.parse(driveLastSyncedAt) + 5000 >= Date.parse(state.lastSavedAt))
   );
 
   const handleManualSaveDrive = useCallback(() => {
@@ -895,7 +911,14 @@ export default function App() {
       setDriveSyncing(true);
       try {
         const meta = await uploadCloudBackupFile(token, pending.targetState, pending.existingFileId, activeUniverseIdRef.current);
-        setDriveLastSyncedAt(meta.modifiedTime || new Date().toISOString());
+        setDriveLastSyncedAt(
+          new Date(
+            Math.max(
+              Date.parse(meta.modifiedTime || '') || 0,
+              Date.parse(pending.targetState.lastSavedAt || '') || 0
+            )
+          ).toISOString()
+        );
         // Always mirror the active drafted chapter's PDF + Word into libros/ (no browser download popup)
         const activeBk = pending.targetState.books[pending.targetState.activeBook];
         const activeCh = activeBk?.chapters.find((c) => c.number === phase2ChapterNum);
