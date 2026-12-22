@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { checkQuotaPlan, type FreeQuotaSnapshot } from '../services/freeQuota';
 import { dailyChapterCapacity } from '../services/globalContinuity';
 import { estimateActionCostEur, formatEur } from '../utils/costEstimator';
+import { apiFetch } from '../services/remoteAuth';
 
 export function FreeQuotaPanel({
   isBusy,
@@ -20,7 +21,7 @@ export function FreeQuotaPanel({
       return;
     }
     try {
-      const response = await fetch('/api/quota', { cache: 'no-store' });
+      const response = await apiFetch('/api/quota', { cache: 'no-store' });
       if (!response.ok) throw new Error('No se puede consultar el registro local de cuota.');
       setLocalQuota(await response.json()); setError('');
     } catch { setError('Cuota sin actualizar. La aplicación comprobará el registro antes de generar.'); }

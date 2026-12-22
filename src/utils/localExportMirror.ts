@@ -1,4 +1,5 @@
 import { DEFAULT_UNIVERSE_ID, type UniverseId } from '../types/universe';
+import { apiFetch } from '../services/remoteAuth';
 
 let activeExportUniverseId: UniverseId = DEFAULT_UNIVERSE_ID;
 
@@ -19,7 +20,7 @@ export async function mirrorExportToProjectFolder(
       binary += String.fromCharCode(...view.subarray(i, i + chunkSize));
     }
     const base64 = btoa(binary);
-    await fetch('/api/export/save-local', {
+    await apiFetch('/api/export/save-local', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

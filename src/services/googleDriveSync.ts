@@ -6,6 +6,7 @@ import {
   type UniverseIndex,
   type UniverseIndexEntry,
 } from '../types/universe';
+import { apiFetch } from './remoteAuth';
 
 export const DRIVE_REQUIRED_SCOPE = 'local-project-sync';
 export const DRIVE_SCOPES = [DRIVE_REQUIRED_SCOPE];
@@ -81,7 +82,7 @@ export function getDriveAccessToken(): string | null {
 }
 
 export async function fetchUniverseIndex(): Promise<UniverseIndex> {
-  const res = await fetch('/api/universes', { cache: 'no-store' });
+  const res = await apiFetch('/api/universes', { cache: 'no-store' });
   if (!res.ok) {
     throw new Error(`No se pudo cargar el índice de universos (${res.status}).`);
   }
@@ -105,7 +106,7 @@ export async function fetchUniverseIndex(): Promise<UniverseIndex> {
 export async function createUniverseApi(
   dto: CreateUniverseDto
 ): Promise<{ universe: UniverseIndexEntry; revision: string }> {
-  const res = await fetch('/api/universes', {
+  const res = await apiFetch('/api/universes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(dto),
@@ -127,7 +128,7 @@ export async function findCloudBackupFile(
   universeId: UniverseId = DEFAULT_UNIVERSE_ID
 ): Promise<DriveFileMetadata | null> {
   try {
-    const res = await fetch(syncStateUrl(universeId));
+    const res = await apiFetch(syncStateUrl(universeId));
     if (res.status === 404) return null;
     if (!res.ok) return null;
     const data = (await res.json()) as { ok: boolean; modifiedTime?: string };
@@ -147,7 +148,7 @@ export async function loadUniverseStateOrNull(
   universeId: UniverseId = DEFAULT_UNIVERSE_ID
 ): Promise<{ rawJson: string; modifiedTime: string | null } | null> {
   const id = universeId || DEFAULT_UNIVERSE_ID;
-  const res = await fetch(syncStateUrl(id), { cache: 'no-store' });
+  const res = await apiFetch(syncStateUrl(id), { cache: 'no-store' });
   if (res.status === 404) {
     return null;
   }
@@ -178,7 +179,7 @@ export async function downloadCloudBackupFile(
   universeId: UniverseId = DEFAULT_UNIVERSE_ID
 ): Promise<string> {
   const id = universeId || DEFAULT_UNIVERSE_ID;
-  const res = await fetch(syncStateUrl(id), { cache: 'no-store' });
+  const res = await apiFetch(syncStateUrl(id), { cache: 'no-store' });
   if (!res.ok) {
     throw new Error(`No se pudo cargar el estado local (${res.status})`);
   }
@@ -221,7 +222,7 @@ export async function uploadCloudBackupFile(
     }
     let loadedRevision = loadedRevisionByUniverse.get(id);
     if (loadedRevision === undefined) {
-      const probe = await fetch(syncStateUrl(id), { cache: 'no-store' });
+      const probe = await apiFetch(syncStateUrl(id), { cache: 'no-store' });
       if (probe.status !== 404) {
         throw new Error(
           'Carga primero la versión guardada con «Recargar del Proyecto»; no se ha sobrescrito ningún dato.'
@@ -230,7 +231,7 @@ export async function uploadCloudBackupFile(
       loadedRevision = null;
       loadedRevisionByUniverse.set(id, null);
     }
-    const res = await fetch('/api/sync/state', {
+    const res = await apiFetch('/api/sync/state', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ universeId: id, state, baseRevision: loadedRevision }),

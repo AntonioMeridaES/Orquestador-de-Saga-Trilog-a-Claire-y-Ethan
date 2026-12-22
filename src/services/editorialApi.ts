@@ -16,6 +16,7 @@ import type {
 } from '../types/saga';
 import type { GlobalBatchRequest } from './globalContinuity';
 import { isProviderUnavailable, SERVICE_UNAVAILABLE_MAX_RETRIES, WRITER_UNAVAILABLE_MAX_RETRIES, unavailableWaitSeconds } from './apiRetryPolicy';
+import { apiFetch } from './remoteAuth';
 
 export const RPM_COOLDOWN_SECONDS = 25;
 export const RATE_LIMIT_WAIT_SECONDS = 65;
@@ -120,7 +121,7 @@ async function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Pr
       throw new DOMException('Operación detenida por el usuario.', 'AbortError');
     }
 
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

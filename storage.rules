@@ -1,0 +1,54 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAllowlistedEmail() {
+      return request.auth.token.email is string
+        && firestore.exists(/databases/(default)/documents/allowed_users/$(request.auth.token.email));
+    }
+
+    function isVerifiedOwner(userId) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId
+        && isAllowlistedEmail();
+    }
+
+    function isValidUniverseId(universeId) {
+      return universeId.matches('^[a-z0-9]([a-z0-9-]{0,46}[a-z0-9])$');
+    }
+
+    function isAllowedArtifactContentType() {
+      return request.resource.contentType in [
+        'application/gzip',
+        'application/x-gzip',
+        'application/json',
+        'application/epub+zip',
+        'application/pdf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'image/png',
+        'image/jpeg',
+        'image/webp'
+      ];
+    }
+
+    // L2 universe snapshots and editorial artifacts strictly scoped per verified owner
+    match /users/{userId}/universes/{universeId}/{allFiles=**} {
+      allow read: if isVerifiedOwner(userId) && isValidUniverseId(universeId);
+
+      allow create, update: if isVerifiedOwner(userId)
+        && isValidUniverseId(universeId)
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 50 * 1024 * 1024
+        && isAllowedArtifactContentType();
+
+      allow delete: if isVerifiedOwner(userId) && isValidUniverseId(universeId);
+    }
+
+    // Default deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

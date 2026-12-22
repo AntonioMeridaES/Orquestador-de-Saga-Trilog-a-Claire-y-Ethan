@@ -1,3 +1,5 @@
+import { apiFetch } from './remoteAuth';
+
 export interface AuditedDocument {
   name: string;
   format: 'docx' | 'pdf';
@@ -31,7 +33,7 @@ export interface DocumentAudit {
 export async function auditBookDocuments(book: { bookNumber: number; chapters: Array<{
   number: number; title: string; pov: string; versions: { ES?: { text: string } };
 }> }, through: number, signal?: AbortSignal): Promise<DocumentAudit> {
-  const response = await fetch('/api/review/documents', { method: 'POST', signal,
+  const response = await apiFetch('/api/review/documents', { method: 'POST', signal,
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
       bookNumber: book.bookNumber, upToChapter: through,
       chapters: book.chapters.filter(c => c.number <= through).map(c => ({

@@ -5,6 +5,17 @@ import { GlobalContinuityPanel } from './components/GlobalContinuityPanel';
 import { auditBookDocuments, type DocumentAudit } from './services/documentAudit';
 import { BibleChroniclesView } from './components/BibleChroniclesView';
 import { DriveConfirmModal, type DriveConfirmRequest } from './components/DriveConfirmModal';
+import { RemoteAuthGate } from './components/RemoteAuthGate';
+import { SyncConflictModal, type SyncConflictRequest } from './components/SyncConflictModal';
+import {
+  apiFetch,
+  initRemoteAuth,
+  isFirebaseClientConfigured,
+  reconcileSyncApi,
+  signInWithGoogleRemote,
+  signOutRemote,
+  type RemoteAuthUser,
+} from './services/remoteAuth';
 import { ExportAndCloseView } from './components/ExportAndCloseView';
 import { Phase1EscaletaView } from './components/Phase1EscaletaView';
 import { Phase2ProductionView } from './components/Phase2ProductionView';
@@ -130,6 +141,16 @@ export default function App() {
     DEFAULT_MONTHLY_BUDGET_EUR
   );
 
+  // Remote Google Auth (L2) & Anti-Overwrite Cloud Sync state (local mode keeps authRequired = false)
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
+  const [authRequired, setAuthRequired] = useState<boolean>(false);
+  const [remoteUser, setRemoteUser] = useState<RemoteAuthUser | null>(null);
+  const [remoteAuthLoading, setRemoteAuthLoading] = useState<boolean>(false);
+  const [remoteAuthError, setRemoteAuthError] = useState<string | null>(null);
+  const [cloudSyncing, setCloudSyncing] = useState<boolean>(false);
+  const [syncConflict, setSyncConflict] = useState<SyncConflictRequest | null>(null);
+  const [resolvingConflict, setResolvingConflict] = useState<'push' | 'pull' | null>(null);
+
   const stateRef = useRef<SagaState>(state);
   const activeUniverseIdRef = useRef<UniverseId>(DEFAULT_UNIVERSE_ID);
   const driveAutoSyncRef = useRef<boolean>(false);
@@ -146,18 +167,21 @@ export default function App() {
 
   const refreshQuota = useCallback(async () => {
     try {
-      const response = await fetch('/api/quota', { cache: 'no-store' });
+      const response = await apiFetch('/api/quota', { cache: 'no-store' });
       if (response.ok) setQuotaSnapshot(await response.json());
     } catch {
       // Ignore transient polling failures
     }
   }, []);
 
+  const canAccessProtectedApi = authChecked && (!authRequired || Boolean(remoteUser));
+
   useEffect(() => {
+    if (!canAccessProtectedApi) return;
     void refreshQuota();
     const timer = setInterval(() => void refreshQuota(), 10000);
     return () => clearInterval(timer);
-  }, [refreshQuota, isBusy]);
+  }, [refreshQuota, isBusy, canAccessProtectedApi]);
 
   useEffect(() => {
     stateRef.current = state;
@@ -180,8 +204,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!canAccessProtectedApi) return;
     void refreshUniverseIndex();
-  }, [refreshUniverseIndex]);
+  }, [refreshUniverseIndex, canAccessProtectedApi]);
 
   useEffect(() => {
     driveAutoSyncRef.current = driveAutoSyncAuthorized;
@@ -203,28 +228,75 @@ export default function App() {
     );
   }, []);
 
-  // Verify server GEMINI_API_KEY status & optional GEMINI_MONTHLY_BUDGET_EUR cap on load
+  // Verify server GEMINI_API_KEY status, optional EUR budget cap & authMode on load
   useEffect(() => {
     let active = true;
     fetch('/api/health')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!active || !data) return;
-        if (typeof data.apiKeyConfigured === 'boolean') {
-          setApiKeyReady(data.apiKeyConfigured);
+        if (!active) return;
+        if (data) {
+          if (typeof data.apiKeyConfigured === 'boolean') {
+            setApiKeyReady(data.apiKeyConfigured);
+          }
+          if (typeof data.authRequired === 'boolean') {
+            setAuthRequired(data.authRequired);
+          }
+          const serverLimit = Number(data.defaultMonthlyBudgetEur);
+          if (Number.isFinite(serverLimit) && serverLimit > 0) {
+            setDefaultBudgetLimitEur(serverLimit);
+          }
         }
-        const serverLimit = Number(data.defaultMonthlyBudgetEur);
-        if (Number.isFinite(serverLimit) && serverLimit > 0) {
-          setDefaultBudgetLimitEur(serverLimit);
-        }
+        setAuthChecked(true);
       })
       .catch(() => {
-        // Keep optimistic default if dev server is restarting momentarily
+        // Keep local mode optimistic default if dev server is restarting momentarily
+        if (active) setAuthChecked(true);
       });
     return () => {
       active = false;
     };
   }, []);
+
+  // Only initialize Firebase remote auth when the server explicitly runs in AUTH_MODE=remote
+  useEffect(() => {
+    if (!authChecked || !authRequired) return;
+    let active = true;
+    return initRemoteAuth(
+      (user) => {
+        setRemoteAuthLoading(true);
+        void (async () => {
+          try {
+            const probe = await apiFetch('/api/universes', { cache: 'no-store' });
+            if (!active) return;
+            if (probe.status === 401 || probe.status === 403) {
+              const errBody = (await probe.json().catch(() => ({}))) as { error?: string };
+              await signOutRemote();
+              if (!active) return;
+              setRemoteUser(null);
+              setRemoteAuthError(
+                errBody.error || 'Esta cuenta Google no está autorizada para acceder a este entorno.'
+              );
+              return;
+            }
+            setRemoteUser(user);
+            setRemoteAuthError(null);
+          } catch {
+            if (!active) return;
+            setRemoteUser(null);
+            setRemoteAuthError('No se pudo verificar la autorización con el servidor.');
+          } finally {
+            if (active) setRemoteAuthLoading(false);
+          }
+        })();
+      },
+      () => {
+        if (!active) return;
+        setRemoteUser(null);
+        setRemoteAuthLoading(false);
+      }
+    );
+  }, [authChecked, authRequired]);
 
   const appendLog = useCallback(
     (
@@ -628,8 +700,120 @@ export default function App() {
   );
 
   useEffect(() => {
+    if (!canAccessProtectedApi) return;
     void handleConnectGoogleDrive(false);
-  }, [handleConnectGoogleDrive]);
+  }, [handleConnectGoogleDrive, canAccessProtectedApi]);
+
+  const handleRemoteSignIn = useCallback(async () => {
+    setRemoteAuthLoading(true);
+    setRemoteAuthError(null);
+    try {
+      const user = await signInWithGoogleRemote();
+      const probe = await apiFetch('/api/universes', { cache: 'no-store' });
+      if (probe.status === 401 || probe.status === 403) {
+        const errBody = (await probe.json().catch(() => ({}))) as { error?: string };
+        await signOutRemote();
+        setRemoteUser(null);
+        setRemoteAuthError(
+          errBody.error || 'Esta cuenta Google no está autorizada para acceder a este entorno.'
+        );
+        return;
+      }
+      setRemoteUser(user);
+    } catch (err) {
+      setRemoteAuthError(
+        err instanceof Error ? err.message : 'No se pudo completar el inicio de sesión con Google.'
+      );
+    } finally {
+      setRemoteAuthLoading(false);
+    }
+  }, []);
+
+  const handleRemoteSignOut = useCallback(async () => {
+    await signOutRemote();
+    setRemoteUser(null);
+    setSyncConflict(null);
+    setBannerError(null);
+  }, []);
+
+  const reloadActiveUniverseFromServer = useCallback(async (targetId: UniverseId) => {
+    const remote = await loadUniverseStateOrNull(targetId);
+    if (!remote) {
+      throw new Error(`No existe estado en el servidor para el universo «${targetId}».`);
+    }
+    const hydrated = parseImportedBackupJson(remote.rawJson);
+    saveSagaState(hydrated, targetId);
+    stateRef.current = hydrated;
+    setState(hydrated);
+    const val = getBookValidationStats(hydrated.books[hydrated.activeBook]);
+    setPhase2ChapterNum(val.nextUnlockedChapter);
+    setDriveLastSyncedAt(remote.modifiedTime || new Date().toISOString());
+  }, []);
+
+  const handleCloudSyncReconcile = useCallback(async () => {
+    const targetId = activeUniverseIdRef.current;
+    setBannerError(null);
+    setCloudSyncing(true);
+    try {
+      const outcome = await reconcileSyncApi(targetId, 'auto');
+      if (outcome.conflict) {
+        setSyncConflict({
+          universeId: outcome.payload.universeId,
+          local: outcome.payload.local,
+          remote: outcome.payload.remote,
+          message: outcome.payload.message,
+        });
+        return;
+      }
+      if (outcome.action === 'pull_remote') {
+        await reloadActiveUniverseFromServer(targetId);
+        setImportNotice('Sincronización completada: se descargó la versión más reciente desde la nube.');
+      } else if (outcome.action === 'push_local') {
+        setDriveLastSyncedAt(outcome.remote?.updatedAt || new Date().toISOString());
+        setImportNotice('Sincronización completada: tu versión local se subió a la nube.');
+      } else {
+        setDriveLastSyncedAt(outcome.remote?.updatedAt || new Date().toISOString());
+        setImportNotice('Las versiones local y en la nube ya están al día.');
+      }
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : 'No se pudo sincronizar con la nube.');
+    } finally {
+      setCloudSyncing(false);
+    }
+  }, [reloadActiveUniverseFromServer]);
+
+  const handleResolveSyncConflict = useCallback(
+    async (direction: 'push' | 'pull') => {
+      if (!syncConflict) return;
+      setResolvingConflict(direction);
+      setBannerError(null);
+      try {
+        const outcome = await reconcileSyncApi(syncConflict.universeId, direction);
+        if (outcome.conflict) {
+          setSyncConflict({
+            universeId: outcome.payload.universeId,
+            local: outcome.payload.local,
+            remote: outcome.payload.remote,
+            message: outcome.payload.message,
+          });
+          return;
+        }
+        if (direction === 'pull') {
+          await reloadActiveUniverseFromServer(syncConflict.universeId);
+          setImportNotice('Se conservó la versión de la nube y se descargó a este dispositivo (con respaldo previo en recovery/).');
+        } else {
+          setDriveLastSyncedAt(outcome.remote?.updatedAt || new Date().toISOString());
+          setImportNotice('Se subió tu versión local a la nube.');
+        }
+        setSyncConflict(null);
+      } catch (err) {
+        setBannerError(err instanceof Error ? err.message : 'No se pudo resolver el conflicto de versiones.');
+      } finally {
+        setResolvingConflict(null);
+      }
+    },
+    [syncConflict, reloadActiveUniverseFromServer]
+  );
 
   const handleReconnectDrivePermissions = useCallback(async () => {
     setBannerError(null);
@@ -2358,7 +2542,7 @@ export default function App() {
       initial.calls = [{ step: 'local-edit', round: 1 }];
     }
     const plan = remainingChapterPlan(initial, options?.reviewOnly ? 1 : maxChapterRounds);
-    const quotaCheckResponse = await fetch('/api/quota/check', { method: 'POST',
+    const quotaCheckResponse = await apiFetch('/api/quota/check', { method: 'POST',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan }), signal });
     const quotaCheck = await quotaCheckResponse.json();
     if (!quotaCheckResponse.ok) throw new Error(quotaCheck.error || 'No se puede comprobar la cuota antes de generar.');
@@ -2405,7 +2589,7 @@ export default function App() {
     const result = await runChapterPipeline(initial, {
       signal, save, maxRounds: options?.reviewOnly ? 1 : Math.max(initial.round, maxChapterRounds) as 1 | 2,
       beforeCall: async step => {
-        const response = await fetch('/api/quota', { signal });
+        const response = await apiFetch('/api/quota', { signal });
         if (!response.ok) throw new Error('No se puede comprobar la cuota antes de la siguiente llamada.');
         const quota = await response.json() as FreeQuotaSnapshot;
         const model = quota.models.find(m => m.model === (step === 'write' ? 'gemini-4-hydrogen' : 'gemini-3.1-flash-lite'))!;
@@ -2523,7 +2707,7 @@ export default function App() {
       const input = globalContinuityInput(snapshot);
       const plan = await planGlobalContinuity(input, through);
       if (!plan.cached) {
-        const check = await fetch('/api/quota/check', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        const check = await apiFetch('/api/quota/check', { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ plan: { 'gemini-3.1-flash-lite': plan.batches.length } }), signal });
         const quota = await check.json();
         if (!check.ok || !quota.allowed) throw new Error(quota.error || quota.shortages?.join(' ') || 'No hay cuota para la revisión global.');
@@ -3258,6 +3442,41 @@ export default function App() {
   const budgetSummary = getEffectiveBudget(state.budget, defaultBudgetLimitEur);
   const bibleChars = state.bible.length;
 
+  // Wait briefly for /api/health so remote deployments never flash the workspace shell
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen text-[#0f172a] relative overflow-x-hidden flex items-center justify-center p-4">
+        <div className="bg-orb-top-left" aria-hidden="true" />
+        <div className="bg-orb-bottom-right" aria-hidden="true" />
+        <div
+          style={{
+            background: 'var(--glass-bg-elevated)',
+            backdropFilter: 'var(--glass-blur)',
+            WebkitBackdropFilter: 'var(--glass-blur)',
+            border: '1px solid var(--glass-border)',
+            boxShadow: 'var(--glass-shadow)',
+          }}
+          className="relative z-10 px-6 py-4 rounded-full text-xs font-medium text-[#475569] flex items-center gap-2.5"
+        >
+          <span className="w-2.5 h-2.5 rounded-full bg-[#0ea5e9] animate-pulse" aria-hidden="true" />
+          <span>Inicializando entorno editorial...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Zero login friction in local mode: RemoteAuthGate renders ONLY when server enforces AUTH_MODE=remote
+  if (authRequired && !remoteUser) {
+    return (
+      <RemoteAuthGate
+        loading={remoteAuthLoading}
+        configured={isFirebaseClientConfigured()}
+        error={remoteAuthError}
+        onSignIn={() => void handleRemoteSignIn()}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen text-[#0f172a] relative overflow-x-hidden">
       {/* Subtle Frost Glassmorphism ambient corner orbs */}
@@ -3297,6 +3516,13 @@ export default function App() {
             creating: universeCreating,
             onSelectUniverse: (id) => void handleSelectUniverse(id),
             onCreateUniverse: handleCreateUniverse,
+          }}
+          remoteAuth={{
+            authRequired,
+            userEmail: remoteUser?.email ?? null,
+            onSignOut: () => void handleRemoteSignOut(),
+            onCloudSync: () => void handleCloudSyncReconcile(),
+            syncingCloud: cloudSyncing,
           }}
         />
 
@@ -3532,6 +3758,14 @@ export default function App() {
         isSubmitting={driveSyncing}
         onConfirm={handleConfirmDriveUpload}
         onCancel={handleCancelDriveConfirm}
+      />
+
+      {/* Anti-Overwrite Version Conflict Modal (Local vs. Nube) */}
+      <SyncConflictModal
+        conflict={syncConflict}
+        resolving={resolvingConflict}
+        onResolve={(direction) => void handleResolveSyncConflict(direction)}
+        onCancel={() => setSyncConflict(null)}
       />
     </div>
   );

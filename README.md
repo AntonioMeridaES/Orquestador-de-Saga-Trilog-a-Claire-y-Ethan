@@ -1,79 +1,168 @@
-# Orquestador de la trilogía Claire y Ethan
+# Orquestador de Saga — Motor Editorial Multi-Universo (`v1.1`)
 
-## Abrir la aplicación
+Estudio editorial para planificar, redactar, auditar con doble filtro (`2A` Continuidad + `2B` Literatura), exportar (Word, PDF, **EPUB 3.0**, **PDF físico 6×9"** y **Concept Art**) y gestionar múltiples universos literarios con respaldo híbrido **Local + Firebase**.
 
-1. Abre esta carpeta del proyecto.
-2. Haz doble clic en **Iniciar.cmd**.
-3. Se iniciará el servidor en segundo plano y se abrirá **http://localhost:3000**.
+---
 
-Si el servidor ya está funcionando, `Iniciar.cmd` abre la página sin duplicarlo. También puedes abrir directamente esa dirección en el navegador.
+## Índice
 
-Puedes crear accesos directos a **Iniciar.cmd** y **Reiniciar.cmd** en el escritorio. Conserva los archivos originales en la carpeta del proyecto.
+1. [Acceso Rápido (Local y Remoto)](#1-acceso-rápido-local-y-remoto)
+2. [Arranque, Reinicio y Compilación](#2-arranque-reinicio-y-compilación)
+3. [Flujo de Trabajo IPO (Fase 2)](#3-flujo-de-trabajo-ipo-fase-2)
+4. [Cuota Gratuita, Respaldo de Pago y Errores 503](#4-cuota-gratuita-respaldo-de-pago-y-errores-503)
+5. [Exportación Automática, EPUB 3.0, Print 6×9" y Concept Art](#5-exportación-automática-epub-30-print-69-y-concept-art)
+6. [Motor Multi-Universo y Estructura de Carpetas](#6-motor-multi-universo-y-estructura-de-carpetas)
+7. [Acceso Remoto Protegido (Google L2) y Sincronismo Anti-Machaque](#7-acceso-remoto-protegido-google-l2-y-sincronismo-anti-machaque)
+8. [Comprobación de Word/PDF y Contrastes Editoriales 2A/2B](#8-comprobación-de-wordpdf-y-contrastes-editoriales-2a2b)
+9. [Pruebas, Verificación y Versiones (Tags en GitHub)](#9-pruebas-verificación-y-versiones-tags-en-github)
+10. [Solución de Problemas](#10-solución-de-problemas)
 
-## ¿Tengo que reiniciar normalmente?
+---
 
-**No.** Para generar capítulos, revisarlos, introducir feedback, aplicar correcciones, validar y exportar archivos no hace falta reiniciar el servidor.
+## 1. Acceso Rápido (Local y Remoto)
 
-Cerrar la pestaña o el navegador no detiene el servidor. Puedes volver a abrir la dirección de la aplicación cuando quieras. Tras apagar o reiniciar el ordenador, utiliza **Iniciar.cmd** para levantarlo de nuevo.
+| Entorno | Dirección Web | Puerto | Autenticación |
+| --- | --- | --- | --- |
+| **Local (tu PC)** | **http://localhost:3000** | **`3000`** *(configurable en `.env` con `PORT`)* | **Sin login** (`AUTH_MODE=local`, directo al estudio) |
+| **Remoto / Online** | URL de tu despliegue en Firebase / Cloud Run *(proyecto `gen-lang-client-0346727712`)* | `443` (HTTPS) / `PORT` del contenedor | **Cuenta Google obligatoria** (`AUTH_MODE=remote` + lista blanca `ALLOWED_GOOGLE_EMAILS`) |
 
-## Cuándo utilizar Reiniciar.cmd
+- **Consola Firebase reutilizable:** https://console.firebase.google.com/project/gen-lang-client-0346727712/overview
+- **Comprobación rápida de salud del servidor local:** http://localhost:3000/api/health
 
-Haz doble clic en **Reiniciar.cmd** cuando:
+---
 
-- Se haya actualizado el código del servidor.
-- Cambies la clave de Gemini u otra configuración del archivo `.env`.
-- El proceso local se haya quedado bloqueado o deje de responder.
+## 2. Arranque, Reinicio y Compilación
 
-Espera a que termine cualquier generación o revisión antes de reiniciar. Después, recarga la página con **Ctrl + F5**.
+### Abrir la aplicación en local
+1. Abre la carpeta del proyecto.
+2. Haz doble clic en **`Iniciar.cmd`** (o ejecuta `$env:NODE_ENV='production'; node --import tsx server.ts`).
+3. Abre en el navegador: **http://localhost:3000** (puerto **`3000`**).
 
-**Actualizar la página y reiniciar el servidor son acciones diferentes:** Ctrl + F5 vuelve a cargar la página; `Reiniciar.cmd` detiene y arranca el proceso del proyecto.
+Si el servidor ya está funcionando, `Iniciar.cmd` abre la página sin duplicar el proceso. Cerrar la pestaña del navegador no detiene el servidor.
 
-## Después de actualizar el código de la página
+### Cuándo usar `Reiniciar.cmd`
+- No hace falta reiniciar para redactar, revisar, validar ni exportar capítulos.
+- Usa **`Reiniciar.cmd`** solo si actualizas el código del servidor (`server.ts`), cambias claves en `.env` o el proceso deja de responder. Después pulsa **`Ctrl + F5`** en el navegador.
 
-Los accesos sirven la versión compilada de la aplicación. Si se ha cambiado el código de la interfaz, primero hay que actualizar esa compilación, salvo que ya se haya hecho al instalar el cambio.
-
-Abre PowerShell en esta carpeta y ejecuta:
+### Después de modificar código del frontend
+Los accesos directos sirven la versión compilada en `dist/`. Si cambias código de interfaz (`src/`), ejecuta antes:
 
 ```powershell
-npm run build
+npm.cmd run build
 ```
 
-Después haz doble clic en **Reiniciar.cmd** y pulsa **Ctrl + F5** en el navegador. Este paso de compilación solo corresponde a actualizaciones del programa; no a cambios en capítulos, escaletas o feedback realizados desde la aplicación.
+Después reinicia el servidor y pulsa **`Ctrl + F5`** en el navegador.
 
-## Errores de Gemini y límites gratuitos
+---
 
-- **503 por saturación del escritor:** por preferencia del editor, la escritura y las correcciones conservan Hydrogen y no cambian automáticamente a Flash-Lite. Se permiten hasta tres reintentos con la misma petición: tras 30, 60 y 120 segundos (cuatro intentos en total). La cuenta atrás permite cancelar. Si sigue saturado, se conserva el progreso y se puede reanudar más tarde; no hay bucles ilimitados. Cada intento se registra conservadoramente en la cuota local, aunque no haya tokens medidos. Los errores de clave y cuota diaria agotada no provocan estos reintentos.
-- **Revisores:** continúan con Flash-Lite y los dos dictámenes obligatorios. Ante un 503 tienen un único reintento, tras 30 segundos, y conservan los pasos ya completados. Reiniciar el servidor no elimina la saturación de Google ni repone peticiones.
-- **Límite por minuto:** respeta la cuenta atrás de la aplicación.
-- **Cuota diaria agotada:** espera al reinicio de la cuota indicado en el panel. Reiniciar la aplicación o el ordenador no recupera esa cuota.
+## 3. Flujo de Trabajo IPO (Fase 2)
 
-## Si no abre
+La interfaz usa estética **Frost Glassmorphism luminosa (Zero-CDN)** en un eje único centrado (`1160 px`) organizado por prioridad de uso:
 
-1. Prueba **Iniciar.cmd**.
-2. Si indica que el proceso existe pero no responde, utiliza **Reiniciar.cmd**.
-3. Si el puerto 3000 pertenece a un servidor abierto manualmente en otra terminal, detén ese servidor con **Ctrl + C** antes de usar los accesos.
-4. Los registros de diagnóstico están en `.runtime/server.log` y `.runtime/server-error.log`.
+1. **Cabecera cápsula flotante:** navegación entre vistas, selector de **Universo activo** y botón **Nuevo Universo**.
+2. **Resumen de estado del libro:** título, capítulos validados, redactados en `ES`, volumen de palabras y capítulo activo en cola.
+3. **Cuota gratuita y respaldo de pago (compacto):** estado actual (`0,00 €` gratuita vs. clave de pago), peticiones restantes hoy de `Hydrogen` y `Flash-Lite`, coste estimado por ronda y detalle plegable.
+4. **Barra horizontal de capítulos:** navegación `← Anterior`, desplegable `Cap. N/44` con desbloqueo estricto 1 a 1 y `Siguiente →`.
+5. **Escritorio del capítulo en 3 zonas IPO:**
+   - **`1. INPUT · Canon, Esbozo y Directrices`:** sinopsis, microhistoria, semilla y esbozo del Agente 1.
+   - **`2. PROCESS · Orquestación, Auditoría y Validación`:** indicador visual **`1. Redactar → 2. Revisar 2A+2B → 3. Validar 10/10`** con un único botón primario destacado y acciones secundarias agrupadas.
+   - **`3. OUTPUT · Manuscrito (ES) y Exportación`:** lectura centrada (`max-w-[75ch]`), edición directa y descarga dual PDF + Word. *(Las traducciones a `EN`, `FR`, `PT`, `IT`, `DE` se generan al final en **Exportación y Cierre**.)*
+6. **Feedback y Directrices del Editor** *(penúltima posición, plegado por defecto si está vacío)*.
+7. **Coherencia global del libro y la escaleta (Cap. 1–N)** *(última posición)*.
+8. **Registro de Agentes:** cajón deslizable accesible desde la píldora flotante **`Actividad`** (abajo a la derecha).
 
-La clave de Gemini permanece en `.env`; no hace falta copiarla para abrir la aplicación.
+---
 
-## Revisar los Word y PDF y la coherencia del conjunto
+## 4. Cuota Gratuita, Respaldo de Pago y Errores 503
 
-En Fase 2, **Comprobar Word y PDF · 0 tokens** lee completos los `.docx` (Word / exportación de Google Docs) y los PDF locales de `libros/libro-N/capitulos`. Muestra nombre, tamaño, modificación, huella SHA-256, palabras y páginas del PDF, así como archivos ausentes, errores y diferencias con el manuscrito actual. Los ficheros deben conservar los nombres `libro-1-capitulo-01-es.docx` y `libro-1-capitulo-01-es.pdf`, cambiando libro y capítulo según corresponda. Los enlaces `.gdoc` requieren exportación a Word; no contienen el texto del documento remoto.
+- **Prioridad gratuita diaria (`0,00 €`):** todas las llamadas intentan primero `GEMINI_API_KEY` (cuota gratuita de AI Studio: 20 peticiones/día `gemini-4-hydrogen` y 500 peticiones/día `gemini-3.1-flash-lite`).
+- **Reinicio diario automático:** a medianoche hora del Pacífico (`America/Los_Angeles` ≈ **09:00 hora de Madrid**), el contador vuelve automáticamente a priorizar la clave gratuita.
+- **Respaldo de pago automático (`GEMINI_API_KEY_FALLBACK`):** si la clave gratuita agota su cupo diario (`429`/`RPD`), el servidor conmuta automáticamente a la clave de respaldo configurada en `.env` (proyecto independiente).
+  - Cuando una acción vaya a consumir la clave de pago, **el botón cambia a color rojo** e indica el coste aproximado por ronda (`Pago ~X,XX €/ronda`).
+- **Saturación temporal `503`:** tanto el escritor (`gemini-4-hydrogen`) como los revisores y continuidad global (`gemini-3.1-flash-lite`) ejecutan hasta **3 reintentos espaciados (`30 s → 60 s → 120 s`)** conservando el progreso guardado si Google sigue saturado.
 
-**Revisar Word/PDF + coherencia global · IA** realiza primero esa comprobación. Si faltan archivos o difieren, muestra el detalle y se detiene sin gastar llamadas a Gemini. Si coinciden, Flash-Lite revisa cronología, nombres, relaciones, causalidad y avance con la biblia y la escaleta. Recibe una sola copia del texto leído y contrastado, sin duplicar Word y PDF en el prompt. Los informes anteriores se reutilizan cuando el manuscrito y el canon siguen iguales; los archivos se vuelven a comprobar en cada pulsación.
+---
 
-Exporta los capítulos que falten y guarda los documentos en esa carpeta: una descarga en `Descargas` no sustituye los archivos del proyecto. No se regeneran ni sobrescriben documentos al revisar. Se conserva la última comprobación en `data/reviews/documentos-libro-N.json`.
+## 5. Exportación Automática, EPUB 3.0, Print 6×9" y Concept Art
 
-Esta lectura comprueba texto y cabeceras; no certifica por sí sola la maquetación visual. La revisión global con IA tampoco sustituye a los dos revisores 2A/2B de cada capítulo ni garantiza la ausencia absoluta de errores. Una comprobación local rápida puede leer todos los archivos sin tokens; la revisión narrativa indica expresamente las llamadas y el consumo.
+- **Guardado automático en carpeta `libros/`:** cada vez que descargas un `.pdf`, `.docx` o `.epub`, el navegador lo descarga y el servidor lo guarda automáticamente en la carpeta del proyecto (`POST /api/export/save-local`, escritura atómica con sustitución automática del archivo anterior):
+  - Capítulos individuales: `libros/libro-{N}/capitulos/` *(o `universes/<id>/libros/libro-{N}/capitulos/` en otros universos)*.
+  - Libro completo y escaletas: `libros/libro-{N}/`.
+- **Edición Digital (`EPUB 3.0`):** disponible en **Exportación y Cierre**, genera archivo `.epub` válido (`mimetype` sin compresión primero, `OPF`, `nav.xhtml`, `toc.xhtml`) preservando tipografía española (`« »`, `—` y `* * *`).
+- **Edición Física (`Print 6×9"`):** genera PDF maquetado `152.4 × 228.6 mm` con *gutter* interior dinámico según páginas, márgenes espejados par/impar e inicio de capítulo en página impar (recto).
+- **Arte Conceptual (`Concept Art`):** galería y plantillas de prompts en **Exportación y Cierre**, almacenados de forma atómica y segura en `libros/libro-{N}/concept-art/` con `metadata.json` UTF-8/UTC.
 
-## Guardado protegido y contrastes editoriales
+---
 
-Cada página guarda contra la revisión exacta del proyecto que cargó. Si otra página o un proceso ha cambiado el archivo, el servidor rechaza la sobrescritura y pide «Recargar del Proyecto». No reintenta ni mezcla capítulos automáticamente. Antes de recargar se conserva una copia del estado anterior del navegador en `orquestador_recovery_before_project_reload` de localStorage. La carpeta del proyecto es la fuente principal; tener más borradores en la caché no permite reemplazar sus directrices.
+## 6. Motor Multi-Universo y Estructura de Carpetas
 
-Los revisores reciben el plan específico completo del capítulo y hasta tres sinopsis relacionadas, además del contexto acotado y las directrices activas. La regla nueva de nombres sustituye las excepciones de la antigua; esta se conserva como historial inactivo. Los controles locales señalan apellidos redundantes y la contradicción conocida de la presentación de Mark con el canon de 2007, sin editar la prosa ni consumir Gemini. Son heurísticas conservadoras: requieren resolver la incidencia, no reescribir todo el capítulo.
+El sistema separa el **Motor Editorial** (reglas de calidad `2A/2B`, citas de evidencia, cuota, reintentos y exportadores) de los **Datos de cada Universo**:
 
-Un dictamen nuevo debe documentar sus contrastes con citas reales del manuscrito y de las fuentes recibidas: 2A comprueba cronología, conocimiento del POV y escaleta; 2B, nombres y estilo. Citas inexistentes, contrastes incompletos o dudas de fuentes impiden certificar. La falta de fuentes no desencadena una reescritura automática. Los contrastes se consultan en la tarjeta del capítulo. Esto mejora la trazabilidad; no garantiza que una IA detecte todos los errores semánticos.
+```text
+data/
+├── orquestador_saga_claire_y_ethan_cloud.json   # Espejo compatible de claire-y-ethan
+├── universes/
+│   ├── index.json                               # Índice ligero L0/L1 (sin payloads pesados)
+│   ├── claire-y-ethan/state.json                # Estado L2 de Trilogía Claire y Ethan
+│   └── <nuevo-universo>/state.json              # Estado L2 aislado de nuevos universos
+├── recovery/                                    # Respaldos automáticos pre-migración / pre-pull
+└── reviews/                                     # Dictámenes 2A/2B y auditorías Word/PDF
+libros/                                          # Manuscritos y exportaciones de claire-y-ethan
+universes/<nuevo-universo>/libros/               # Manuscritos y exportaciones de otros universos
+```
 
-Los capítulos ya validados por el editor conservan su aprobación. Para validar un borrador con dictámenes anteriores a estos controles, usa «Revisar 2A + 2B (sin reescribir)»: conserva el texto, pero consume las dos llamadas de revisión. No hace falta regenerar el capítulo. La comprobación Word/PDF sigue siendo independiente y requiere exportaciones actualizadas.
+- Desde la cabecera puedes crear universos nuevos (`+ Nuevo Universo`) con ID validado (`^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])$`, rechazando nombres reservados de Windows). Cada universo hereda automáticamente las reglas editoriales universales sin arrastrar nombres propios de *Claire y Ethan*.
 
-Las pruebas de los revisores seleccionan referencias numeradas del manuscrito (M) y de las fuentes (S); el servidor las resuelve al texto original. También acepta citas literales con diferencias solo de espacios o formato editorial, nunca paráfrasis ni fechas diferentes. Una revisión no verificable se muestra como «sin dictamen válido», conserva el consumo y no habilita la regeneración con notas del Crítico. Usa «Reintentar revisión 2A/2B sin reescribir». Las respuestas nuevas se archivan antes de validarlas en `data/reviews/respuestas/`, junto con sus fuentes y consumo, para poder diagnosticarlas sin perder la salida recibida.
+---
+
+## 7. Acceso Remoto Protegido (Google L2) y Sincronismo Anti-Machaque
+
+### Configuración en `.env` (ver `.env.example`)
+- **En local (sin login):** `AUTH_MODE=local` *(o sin definir)*.
+- **En despliegue online (protegido con Google):**
+  - `AUTH_MODE=remote` *(fail-closed: rechaza erratas al arrancar)*.
+  - `ALLOWED_GOOGLE_EMAILS=tu-correo@gmail.com` *(lista blanca estricta verificada en servidor)*.
+  - `FIREBASE_PROJECT_ID=gen-lang-client-0346727712`
+  - `FIREBASE_STORAGE_BUCKET=gen-lang-client-0346727712.firebasestorage.app`
+  - `VITE_FIREBASE_*` *(configuración web del proyecto Firebase)*.
+- **Reglas Firebase Nivel `L2`:** los archivos [`firestore.rules`](firestore.rules) y [`storage.rules`](storage.rules) deniegan todo por defecto, exigen `email_verified == true`, aislamiento por `uid` y presencia del correo en `allowed_users/{email}`.
+- **Seguridad del token:** el ID Token de Google se guarda **solo en memoria** (`inMemoryPersistence`, renovado automáticamente con `onIdTokenChanged`, cero tokens o roles en `localStorage`).
+
+### Sincronismo de versiones anti-machaque (`409 Conflict`)
+- Endpoints: `GET /api/sync/status?universeId=<id>` y `POST /api/sync/reconcile`.
+- Antes de subir o descargar entre Local y Nube, compara `localRevision`, `remoteRevision`, `lastSyncedRevision` y progreso de capítulos/validaciones:
+  - Si ambos han cambiado o una copia local menos avanzada intenta sobrescribir una versión más avanzada, el servidor bloquea con **`409 Conflict`** y abre el modal **Local vs. Nube** para elegir explícitamente qué versión conservar (creando respaldo automático en `data/recovery/` antes de descargar).
+
+---
+
+## 8. Comprobación de Word/PDF y Contrastes Editoriales 2A/2B
+
+- **Comprobar Word y PDF · 0 tokens:** lee los `.docx` y `.pdf` de `libros/libro-N/capitulos/`, comprueba huella SHA-256, palabras y diferencias con el manuscrito actual.
+- **Revisar Word/PDF + coherencia global · IA:** solo llama a Flash-Lite si todos los archivos existen y coinciden, reutilizando informes cuando no hay cambios.
+- **Contrastes documentados `2A`/`2B`:** `2A` verifica cronología, conocimiento del POV y escaleta; `2B` verifica nombres y estilo, citando identificadores reales `M` (manuscrito) y `S` (fuentes). Se eximen automáticamente contextos formales acreditados (firmas, cartelas de exposición, correos oficiales, rótulos).
+
+---
+
+## 9. Pruebas, Verificación y Versiones (Tags en GitHub)
+
+### Comandos de verificación
+```powershell
+npm.cmd run lint                    # Comprobación estricta TypeScript (tsc --noEmit)
+npx.cmd tsx --test tests/*.test.ts  # Suite completa (89/89 pruebas reales en sandbox)
+npm.cmd run build                   # Compilación de producción en dist/
+```
+
+### Puntos de referencia (Tags en GitHub)
+- **`v0.9.0-first-functional`:** primera versión funcional en modo local (Libro 1 Cap. 1–6).
+- **`v1.0.0-stable`:** estado estable previo a la transformación `v1.1` (Libro 1 Cap. 1–19, respaldo gratuita/pago, guardado automático en `libros/`).
+- **`v1.1.0-ipo-universes`:** hito `v1.1a + v1.1b` (Frost Glassmorphism Zero-CDN, IPO centrado, EPUB 3.0, Print 6×9", Concept Art y Motor Multi-Universo).
+- **`v1.1.0-final`** *(rama `feat/v1.1-ipo-universes-firebase`)*: añade `v1.1c` (acceso remoto Google L2, sincronismo anti-machaque `409`, reglas Firebase L2 y documentación completa).
+
+---
+
+## 10. Solución de Problemas
+
+1. **No abre http://localhost:3000:** ejecuta `Iniciar.cmd`; si el proceso no responde, ejecuta `Reiniciar.cmd`.
+2. **El puerto `3000` está ocupado por otra terminal:** detén el proceso previo con `Ctrl + C` antes de usar `Iniciar.cmd`.
+3. **No ves cambios visuales tras actualizar el código:** ejecuta `npm.cmd run build`, reinicia el servidor y pulsa **`Ctrl + F5`**.
+4. **Logs del servidor:** disponibles en `.runtime/server.log` y `.runtime/server-error.log`.

@@ -21,6 +21,55 @@ import type {
   VolumeChronicle,
 } from '../types/saga';
 import { DEFAULT_UNIVERSE_ID, type UniverseId } from '../types/universe';
+import { apiFetch } from '../services/remoteAuth';
+
+function ConceptArtThumbnail({
+  src,
+  alt,
+}: {
+  src: string;
+  alt: string;
+}) {
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let createdUrl: string | null = null;
+    const controller = new AbortController();
+
+    apiFetch(src, { signal: controller.signal })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!active || !blob) return;
+        createdUrl = URL.createObjectURL(blob);
+        setObjectUrl(createdUrl);
+      })
+      .catch(() => {
+        if (active) setObjectUrl(null);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [src]);
+
+  if (!objectUrl) {
+    return <div className="w-full h-full bg-slate-100 animate-pulse" aria-label={alt} />;
+  }
+
+  return (
+    <img
+      src={objectUrl}
+      alt={alt}
+      className="w-full h-full object-cover"
+      loading="lazy"
+    />
+  );
+}
 import { estimateActionCostEur } from '../utils/costEstimator';
 import { exportPhase3FinalBookDocx } from '../utils/docxExport';
 import { exportPhase3FinalBookEpub } from '../utils/epubExport';
@@ -93,7 +142,7 @@ export const ExportAndCloseView: React.FC<ExportAndCloseViewProps> = ({
       universeId === DEFAULT_UNIVERSE_ID
         ? `bookNumber=${book.bookNumber}`
         : `universeId=${encodeURIComponent(universeId)}&bookNumber=${book.bookNumber}`;
-    fetch(`/api/concept-art/list?${qs}`)
+    apiFetch(`/api/concept-art/list?${qs}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data?.ok && Array.isArray(data.items)) {
@@ -180,7 +229,7 @@ export const ExportAndCloseView: React.FC<ExportAndCloseViewProps> = ({
         reader.onerror = () => reject(new Error('No se pudo leer la imagen seleccionada.'));
         reader.readAsDataURL(file);
       });
-      const res = await fetch('/api/concept-art/save', {
+      const res = await apiFetch('/api/concept-art/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -463,15 +512,13 @@ export const ExportAndCloseView: React.FC<ExportAndCloseViewProps> = ({
                 className="rounded-[18px] border border-white/80 bg-white/70 overflow-hidden flex flex-col shadow-xs"
               >
                 <div className="aspect-[16/10] bg-slate-100 overflow-hidden flex items-center justify-center">
-                  <img
+                  <ConceptArtThumbnail
                     src={`/api/concept-art/file?${
                       universeId === DEFAULT_UNIVERSE_ID
                         ? ''
                         : `universeId=${encodeURIComponent(universeId)}&`
                     }bookNumber=${book.bookNumber}&filename=${encodeURIComponent(item.filename)}`}
                     alt={item.prompt || item.filename}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
                   />
                 </div>
                 <div className="p-3.5 space-y-1 text-xs">

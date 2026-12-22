@@ -8,6 +8,7 @@ import {
   Library,
   Loader2,
   Lock,
+  LogOut,
   Plus,
   RefreshCw,
 } from 'lucide-react';
@@ -52,6 +53,14 @@ export interface UniverseSwitcherProps {
   onCreateUniverse: (dto: CreateUniverseDto) => Promise<void>;
 }
 
+export interface RemoteAuthBarProps {
+  authRequired: boolean;
+  userEmail: string | null;
+  onSignOut: () => void;
+  onCloudSync?: () => void;
+  syncingCloud?: boolean;
+}
+
 interface TopBarProps {
   activeTab: WorkspaceTab;
   onTabChange: (tab: WorkspaceTab) => void;
@@ -63,6 +72,7 @@ interface TopBarProps {
   drive: DriveStatusProps;
   budget: BudgetBarProps;
   universe?: UniverseSwitcherProps;
+  remoteAuth?: RemoteAuthBarProps;
 }
 
 function formatSyncTime(iso: string | null): string {
@@ -87,6 +97,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onExportBackup,
   drive,
   universe,
+  remoteAuth,
 }) => {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const currentBook = books[activeBook];
@@ -131,7 +142,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           border: '1px solid var(--glass-border)',
           boxShadow: 'var(--glass-shadow)',
         }}
-        className="rounded-[28px] lg:rounded-full px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
+        className="rounded-[28px] lg:rounded-full px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2"
       >
         {/* Zone 1: 40x40px Inline SVG Square Logo + Title & Subtitle */}
         <button
@@ -187,7 +198,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onTabChange(item.id)}
-                className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   isActive
                     ? 'bg-gradient-to-r from-[#0ea5e9] to-[#8b5cf6] text-white shadow-sm'
                     : 'text-[#475569] hover:text-[#0f172a] hover:bg-white/75'
@@ -205,8 +216,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Local Sync + Local Mode Pill + Backup */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {/* Zone 3: Local Sync + Local/Remote Mode Pill + Backup */}
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {!drive.connected ? (
             <div className="inline-flex flex-wrap items-center gap-1.5">
               <button
@@ -279,15 +290,45 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           )}
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded-full border border-[#10b981]/30 bg-[#10b981]/12 text-[#047857] whitespace-nowrap">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#10b981] shrink-0" aria-hidden="true" />
-            <span>Modo Local (Antigravity)</span>
-          </div>
+          {remoteAuth?.authRequired ? (
+            <div className="inline-flex items-center gap-1.5">
+              {remoteAuth.onCloudSync && (
+                <button
+                  type="button"
+                  disabled={remoteAuth.syncingCloud}
+                  onClick={remoteAuth.onCloudSync}
+                  title="Comprobar y sincronizar versiones con la nube"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#6d28d9] bg-[#8b5cf6]/10 hover:bg-[#8b5cf6]/18 border border-[#8b5cf6]/30 disabled:opacity-50 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {remoteAuth.syncingCloud ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>Sync Nube</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={remoteAuth.onSignOut}
+                title={remoteAuth.userEmail ? `Sesión: ${remoteAuth.userEmail}` : 'Cerrar sesión remota'}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#475569] hover:text-[#0f172a] bg-white/80 hover:bg-white border border-slate-200/80 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5 text-[#0ea5e9]" aria-hidden="true" />
+                <span>Salir</span>
+              </button>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded-full border border-[#10b981]/30 bg-[#10b981]/12 text-[#047857] whitespace-nowrap">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#10b981] shrink-0" aria-hidden="true" />
+              <span>Modo Local (Antigravity)</span>
+            </div>
+          )}
 
           <button
             type="button"
             onClick={onExportBackup}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#0ea5e9] to-[#8b5cf6] hover:brightness-105 rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#0ea5e9] to-[#8b5cf6] hover:brightness-105 rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Exportar Backup</span>

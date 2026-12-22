@@ -15,6 +15,13 @@ import { auditDocuments, manuscriptBody, flatText } from './server/documentAudit
 import { formatProviderFailure } from './server/apiErrors';
 import { writeWithRevisionFallback } from './server/revisionWriter';
 import { UniverseRepository, UniverseError, assertValidUniverseId } from './server/universeRepository';
+import { createRemoteAuthMiddleware, getAuthMode } from './server/remoteAuthMiddleware';
+import {
+  CloudSyncConflictError,
+  CloudSyncError,
+  CloudSyncService,
+  type SyncDirection,
+} from './server/cloudSyncService';
 import { DEFAULT_UNIVERSE_ID } from './src/types/universe';
 import { REVIEW_CATEGORIES, localEditorialIssues, validateEditorialChecks, enforceEditorialChecks, evidenceIndex } from './src/services/editorialControls';
 
@@ -375,7 +382,9 @@ const LANGUAGE_GUIDES: Record<string, { label: string; marketStyle: string }> = 
 };
 
 async function startServer() {
+  getAuthMode();
   const app = express();
+  app.use('/api', createRemoteAuthMiddleware());
   app.use(express.json({ limit: '30mb' }));
 
   app.get('/favicon.ico', (_req, res) => {
@@ -384,11 +393,14 @@ async function startServer() {
 
   app.get('/api/health', (_req, res) => {
     const envBudget = Number(process.env.GEMINI_MONTHLY_BUDGET_EUR);
+    const authMode = getAuthMode();
     res.json({
       ok: true,
       model: MODEL_WRITER,
       liteModel: MODEL_LITE,
       mode: 'ultra-economic',
+      authMode,
+      authRequired: authMode === 'remote',
       apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       billingApiAvailable: false,
       apiPauseSeconds: FREE_API_PAUSE_SECONDS,
@@ -439,6 +451,8 @@ async function startServer() {
   // ---------------------------------------------------------------------------
   const universeRepo = new UniverseRepository(process.cwd());
   universeRepo.ensureMigrated();
+  const cloudSyncService = new CloudSyncService(universeRepo);
+  const RECONCILE_ALLOWED_KEYS = new Set(['universeId', 'direction']);
 
   const resolveUniverseIdParam = (raw: unknown): string => {
     if (raw === undefined) return DEFAULT_UNIVERSE_ID;
@@ -746,6 +760,91 @@ async function startServer() {
         ok: false,
         error: err instanceof Error ? err.message : 'Error leyendo el estado local.',
       });
+    }
+  });
+
+  app.get('/api/sync/status', async (req, res) => {
+    try {
+      const universeId = universeRepo.assertUniverseExists(
+        resolveUniverseIdParam(req.query.universeId)
+      );
+      const status = await cloudSyncService.getStatus(universeId, {
+        ownerUid: req.authUser?.uid,
+        bearerToken: req.authToken,
+      });
+      res.json({ ok: true, universeId, ...status });
+    } catch (err) {
+      if (err instanceof UniverseError || err instanceof CloudSyncError) {
+        res.status(err.status).json({ ok: false, error: err.message });
+        return;
+      }
+      res.status(500).json({ ok: false, error: 'No se pudo consultar el estado de sincronización.' });
+    }
+  });
+
+  app.post('/api/sync/reconcile', async (req, res) => {
+    try {
+      const rawBody = req.body;
+      if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+        res.status(400).json({ ok: false, error: 'Cuerpo de solicitud inválido.' });
+        return;
+      }
+      const unknownKeys = Object.keys(rawBody).filter((k) => !RECONCILE_ALLOWED_KEYS.has(k));
+      if (unknownKeys.length > 0) {
+        res.status(400).json({
+          ok: false,
+          error: `Campos no permitidos en solicitud de sincronización: ${unknownKeys.join(', ')}.`,
+        });
+        return;
+      }
+
+      const universeId = universeRepo.assertUniverseExists(
+        resolveUniverseIdParam(rawBody.universeId)
+      );
+
+      let direction: SyncDirection = 'auto';
+      if (rawBody.direction !== undefined) {
+        if (rawBody.direction !== 'auto' && rawBody.direction !== 'push' && rawBody.direction !== 'pull') {
+          res.status(400).json({
+            ok: false,
+            error: 'El parámetro direction debe ser «auto», «push» o «pull».',
+          });
+          return;
+        }
+        direction = rawBody.direction;
+      }
+
+      const result = await cloudSyncService.reconcile(universeId, {
+        direction,
+        forceDirection: direction === 'push' || direction === 'pull' ? direction : undefined,
+        ownerUid: req.authUser?.uid,
+        bearerToken: req.authToken,
+      });
+      res.json({
+        ok: true,
+        action: result.action,
+        universeId: result.universeId,
+        local: result.local,
+        remote: result.remote,
+        lastSyncedRevision: result.lastSyncedRevision,
+      });
+    } catch (err) {
+      if (err instanceof CloudSyncConflictError) {
+        res.status(409).json({
+          ok: false,
+          conflict: true,
+          local: err.local,
+          remote: err.remote,
+          lastSyncedRevision: err.lastSyncedRevision,
+          message: err.message,
+        });
+        return;
+      }
+      if (err instanceof UniverseError || err instanceof CloudSyncError) {
+        res.status(err.status).json({ ok: false, error: err.message });
+        return;
+      }
+      res.status(500).json({ ok: false, error: 'No se pudo completar la sincronización.' });
     }
   });
 

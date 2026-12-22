@@ -1,0 +1,78 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAllowlistedEmail() {
+      return request.auth.token.email is string
+        && exists(/databases/$(database)/documents/allowed_users/$(request.auth.token.email));
+    }
+
+    function isVerifiedOwner(userId) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId
+        && isAllowlistedEmail();
+    }
+
+    function isValidUniverseId(universeId) {
+      return universeId.matches('^[a-z0-9]([a-z0-9-]{0,46}[a-z0-9])$');
+    }
+
+    function hasValidUniverseMetadata(userId, universeId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'ownerUid',
+          'universeId',
+          'revision',
+          'updatedAt',
+          'draftedChapters',
+          'validatedChapters',
+          'totalWords',
+          'storagePath'
+        ])
+        && data.ownerUid == userId
+        && data.universeId == universeId
+        && data.revision is string
+        && data.revision.size() >= 16
+        && data.revision.size() <= 128
+        && data.updatedAt is string
+        && data.updatedAt.size() <= 40
+        && data.draftedChapters is int
+        && data.draftedChapters >= 0
+        && data.draftedChapters <= 1000
+        && data.validatedChapters is int
+        && data.validatedChapters >= 0
+        && data.validatedChapters <= 1000
+        && data.totalWords is int
+        && data.totalWords >= 0
+        && data.totalWords <= 5000000
+        && data.storagePath is string
+        && data.storagePath == ('users/' + userId + '/universes/' + universeId + '/state.json.gz');
+    }
+
+    // L0/L1 universe index documents strictly scoped to the verified owner
+    match /users/{userId}/universes/{universeId} {
+      allow read: if isVerifiedOwner(userId) && isValidUniverseId(universeId);
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidUniverseId(universeId)
+        && hasValidUniverseMetadata(userId, universeId);
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidUniverseId(universeId)
+        && resource.data.ownerUid == userId
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.universeId == resource.data.universeId
+        && hasValidUniverseMetadata(userId, universeId);
+
+      allow delete: if isVerifiedOwner(userId)
+        && isValidUniverseId(universeId)
+        && resource.data.ownerUid == userId;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
