@@ -1,5 +1,6 @@
 import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  browserPopupRedirectResolver,
   GoogleAuthProvider,
   initializeAuth,
   inMemoryPersistence,
@@ -87,6 +88,7 @@ function getOrInitAuth(): Auth {
     getApps().length > 0 ? getApps()[0]! : initializeApp(cfg);
   firebaseAuthInstance = initializeAuth(firebaseAppInstance, {
     persistence: inMemoryPersistence,
+    popupRedirectResolver: browserPopupRedirectResolver,
   });
   return firebaseAuthInstance;
 }
