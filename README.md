@@ -128,6 +128,18 @@ universes/<nuevo-universo>/libros/               # Manuscritos y exportaciones d
 - **Reglas Firebase Nivel `L2`:** los archivos [`firestore.rules`](firestore.rules) y [`storage.rules`](storage.rules) deniegan todo por defecto, exigen `email_verified == true`, aislamiento por `uid` y presencia del correo en `allowed_users/{email}`.
 - **Seguridad del token:** el ID Token de Google se guarda **solo en memoria** (`inMemoryPersistence`, renovado automáticamente con `onIdTokenChanged`, cero tokens o roles en `localStorage`).
 
+### Puesta en marcha online en Firebase (`gen-lang-client-0346727712`)
+El repositorio ya incluye `.firebaserc`, `firebase.json`, `apphosting.yaml`, `Dockerfile`, `.dockerignore`, `firestore.rules` y `storage.rules`:
+1. **Activar Cloud Firestore** (y crear la base `(default)`): https://console.firebase.google.com/project/gen-lang-client-0346727712/firestore
+   - Añade el documento de lista blanca `allowed_users/eltoni6699@gmail.com` (por ejemplo con `{ "allowed": true }`).
+2. **Activar Firebase Storage:** https://console.firebase.google.com/project/gen-lang-client-0346727712/storage
+   - Después despliega las reglas L2 desde PowerShell:
+     ```powershell
+     firebase.cmd deploy --only firestore:rules,storage:rules
+     ```
+3. **Conectar App Hosting** a la rama `feat/v1.1-ipo-universes-firebase` y cargar los secretos `GEMINI_API_KEY` y `GEMINI_API_KEY_FALLBACK`: https://console.firebase.google.com/project/gen-lang-client-0346727712/apphosting
+   - Con esto tendrás la URL HTTPS pública protegida exclusivamente por `eltoni6699@gmail.com` (`AUTH_MODE=remote`).
+
 ### Sincronismo de versiones anti-machaque (`409 Conflict`)
 - Endpoints: `GET /api/sync/status?universeId=<id>` y `POST /api/sync/reconcile`.
 - Antes de subir o descargar entre Local y Nube, compara `localRevision`, `remoteRevision`, `lastSyncedRevision` y progreso de capítulos/validaciones:

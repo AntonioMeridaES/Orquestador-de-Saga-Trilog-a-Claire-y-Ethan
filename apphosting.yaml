@@ -1,0 +1,33 @@
+# Firebase App Hosting / Cloud Run runtime configuration
+# Project: gen-lang-client-0346727712
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  minInstances: 0
+  maxInstances: 2
+
+env:
+  - variable: NODE_ENV
+    value: production
+  - variable: AUTH_MODE
+    value: remote
+  - variable: ALLOWED_GOOGLE_EMAILS
+    value: eltoni6699@gmail.com
+  - variable: FIREBASE_PROJECT_ID
+    value: gen-lang-client-0346727712
+  - variable: FIREBASE_STORAGE_BUCKET
+    value: gen-lang-client-0346727712.firebasestorage.app
+  - variable: VITE_FIREBASE_API_KEY
+    value: AIzaSyAyQEfW2Jt8mbWFKr4qr212CLdFH-r_pdE
+  - variable: VITE_FIREBASE_AUTH_DOMAIN
+    value: gen-lang-client-0346727712.firebaseapp.com
+  - variable: VITE_FIREBASE_PROJECT_ID
+    value: gen-lang-client-0346727712
+  - variable: VITE_FIREBASE_STORAGE_BUCKET
+    value: gen-lang-client-0346727712.firebasestorage.app
+  - variable: VITE_FIREBASE_APP_ID
+    value: 1:281602539184:web:5738e055128ff71ae74575
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+  - variable: GEMINI_API_KEY_FALLBACK
+    secret: GEMINI_API_KEY_FALLBACK
