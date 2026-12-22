@@ -438,6 +438,29 @@ async function startServer() {
   const LOCAL_SYNC_DIR = path.join(process.cwd(), 'data');
   const LOCAL_SYNC_FILE = path.join(LOCAL_SYNC_DIR, 'orquestador_saga_claire_y_ethan_cloud.json');
 
+  app.post('/api/export/save-local', (req, res) => {
+    try {
+      const rawName = typeof req.body?.filename === 'string' ? path.basename(req.body.filename.trim()) : '';
+      const base64 = typeof req.body?.base64 === 'string' ? req.body.base64 : '';
+      if (!rawName || !base64 || !/\.(docx|pdf)$/i.test(rawName)) {
+        res.status(400).json({ error: 'Nombre de archivo o contenido inválido.' });
+        return;
+      }
+      const bookMatch = rawName.match(/libro-(\d+)/i);
+      const bookNum = bookMatch ? Number(bookMatch[1]) : 1;
+      const isChapter = /capitulo-\d+/i.test(rawName);
+      const targetDir = isChapter
+        ? path.join(process.cwd(), 'libros', `libro-${bookNum}`, 'capitulos')
+        : path.join(process.cwd(), 'libros', `libro-${bookNum}`);
+      fs.mkdirSync(targetDir, { recursive: true });
+      const targetPath = path.join(targetDir, rawName);
+      fs.writeFileSync(targetPath, Buffer.from(base64, 'base64'));
+      res.json({ ok: true, path: path.relative(process.cwd(), targetPath).replace(/\\/g, '/') });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'No se pudo guardar el archivo en libros/.' });
+    }
+  });
+
   app.get('/api/sync/state', (_req, res) => {
     try {
       if (!fs.existsSync(LOCAL_SYNC_FILE)) {

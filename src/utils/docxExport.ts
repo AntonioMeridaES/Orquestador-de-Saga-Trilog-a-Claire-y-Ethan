@@ -17,6 +17,7 @@ import {
   WidthType,
 } from 'docx';
 import type { BookState, ChapterData, LanguageCode } from '../types/saga';
+import { mirrorExportToProjectFolder } from './localExportMirror';
 import { countWords } from './storage';
 import {
   normalizeEditorialTypography,
@@ -34,6 +35,7 @@ const MUTED_HEX = '666666';
 const RULE_HEX = 'D4CFC5';
 
 function downloadDocxBlob(blob: Blob, filename: string): void {
+  void blob.arrayBuffer().then((buf) => mirrorExportToProjectFolder(filename, buf));
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

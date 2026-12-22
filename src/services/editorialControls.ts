@@ -69,7 +69,7 @@ export function localEditorialIssues(book: number, chapter: number, text: string
       const mentions = paragraph.match(known);
       if (!mentions || /^\s*[—#]/.test(paragraph)) continue;
       // Only explicit formal contexts are exempt; report other occurrences for review.
-      if (/(?:firma|firmado|remitente|destinatario|estimad[oa]|señor[ai]?|rótulo|plano técnico|correo oficial|te presento|le presentó)/i.test(paragraph)) continue;
+      if (/(?:firma|firmado|remitente|destinatario|estimad[oa]|señor[ai]?|rótulo|cartela|placa|etiqueta|tarjeta|portada|crédito|nombre completo|plano técnico|correo oficial|te presento|le presentó)/i.test(paragraph)) continue;
       issues.push(`Apellido redundante en narración cercana: «${mentions[0]}». Usa el nombre de pila salvo un contexto formal acreditado.`);
     }
   }

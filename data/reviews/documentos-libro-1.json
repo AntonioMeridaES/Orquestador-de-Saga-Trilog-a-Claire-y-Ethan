@@ -1,8 +1,8 @@
 {
   "bookNumber": 1,
-  "through": 13,
+  "through": 19,
   "directory": "D:\\Libros\\Orquestador de Saga Trilogía Claire y Ethan\\libros\\libro-1\\capitulos",
-  "checkedAt": "2026-12-21T18:20:40.698Z",
+  "checkedAt": "2026-12-22T11:59:53.698Z",
   "passed": true,
   "tokensUsed": 0,
   "apiCalls": 0,
@@ -354,6 +354,168 @@
           "pages": 6,
           "sha256": "cc78e2b4a7bbb8d0546fea94bdadbd69a0be8622f63107ba42fd13324ff68eb2",
           "words": 2589
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 14,
+      "files": [
+        {
+          "name": "libro-1-capitulo-14-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 18433,
+          "modifiedAt": "2026-12-21T19:15:04.063Z",
+          "sha256": "3ea41d310f56fa7832a71086820392a3eda1c7386582e75d19c995e912ef11c7",
+          "words": 2193
+        },
+        {
+          "name": "libro-1-capitulo-14-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 94101,
+          "modifiedAt": "2026-12-21T19:15:03.676Z",
+          "pages": 5,
+          "sha256": "87e16db129564688c69939c5b5e00827945e05cbf9a142b2d919e447646e8685",
+          "words": 2193
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 15,
+      "files": [
+        {
+          "name": "libro-1-capitulo-15-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 18771,
+          "modifiedAt": "2026-12-21T20:07:07.620Z",
+          "sha256": "46c3dfb729f0e7ef91ae4fee5d2ffddb0985c69c7cb3c9ae968651f27d3200d4",
+          "words": 2288
+        },
+        {
+          "name": "libro-1-capitulo-15-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 94935,
+          "modifiedAt": "2026-12-21T20:07:07.252Z",
+          "pages": 5,
+          "sha256": "37302868560aa872d4657249a17ba806d17b5ec8339240517670a084f2106074",
+          "words": 2288
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 16,
+      "files": [
+        {
+          "name": "libro-1-capitulo-16-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 17061,
+          "modifiedAt": "2026-12-21T20:20:46.227Z",
+          "sha256": "279f53865334b69643dbd354fc4a5c3dfcefff5bb6d14bcc121cff0902d58e88",
+          "words": 1654
+        },
+        {
+          "name": "libro-1-capitulo-16-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 90488,
+          "modifiedAt": "2026-12-21T20:20:45.707Z",
+          "pages": 4,
+          "sha256": "074e8cfa0e288422fbcdbae044e19def201d5ed4b9c50b1c44b68c7366b92ec3",
+          "words": 1654
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 17,
+      "files": [
+        {
+          "name": "libro-1-capitulo-17-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 18554,
+          "modifiedAt": "2026-12-22T08:47:15.480Z",
+          "sha256": "556076ab3e7d31e2518ffd90f4925e6920799d0d6922e2c937c510ef83b3f3f0",
+          "words": 2224
+        },
+        {
+          "name": "libro-1-capitulo-17-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 94718,
+          "modifiedAt": "2026-12-22T08:47:15.107Z",
+          "pages": 5,
+          "sha256": "a6a52e27c4e27435e129d2b1b8090dca4dff56734f52693a5c224601d627bf01",
+          "words": 2224
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 18,
+      "files": [
+        {
+          "name": "libro-1-capitulo-18-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 19382,
+          "modifiedAt": "2026-12-22T10:57:34.220Z",
+          "sha256": "8ee29596a5105d211fbf2106cc66be8475979f808b3fccc5ebfcc6444b88bed0",
+          "words": 2461
+        },
+        {
+          "name": "libro-1-capitulo-18-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 99769,
+          "modifiedAt": "2026-12-22T10:57:33.835Z",
+          "pages": 6,
+          "sha256": "2c233ef8dc6d659d98e8673108a31847f42c8d50adc8a5d6d69d6449e25e6308",
+          "words": 2461
+        }
+      ],
+      "issues": []
+    },
+    {
+      "number": 19,
+      "files": [
+        {
+          "name": "libro-1-capitulo-19-es.docx",
+          "format": "docx",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 19015,
+          "modifiedAt": "2026-12-22T11:59:05.094Z",
+          "sha256": "d317e38c3dd34acbbaa906bd710b23802517db88d06f3f04c3411f980c6fd616",
+          "words": 2323
+        },
+        {
+          "name": "libro-1-capitulo-19-es.pdf",
+          "format": "pdf",
+          "status": "match",
+          "message": "Leído completo. Texto y cabecera coinciden con el manuscrito actual.",
+          "bytes": 97520,
+          "modifiedAt": "2026-12-22T11:59:04.717Z",
+          "pages": 5,
+          "sha256": "29a19b92be9bb16da96acfc156dc466fa67bd90df7df43e6cfaacaeeeb8d73eb",
+          "words": 2323
         }
       ],
       "issues": []

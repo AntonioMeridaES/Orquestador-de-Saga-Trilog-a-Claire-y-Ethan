@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { BookState, ChapterData, LanguageCode } from '../types/saga';
+import { mirrorExportToProjectFolder } from './localExportMirror';
 import { countWords } from './storage';
 import {
   normalizeEditorialTypography,
@@ -520,6 +521,7 @@ export async function exportPhase1DossierPdf(
   }
 
   const filename = `dossier-fase1-libro-${book.bookNumber}-claire-y-ethan-${lang.toLowerCase()}.pdf`;
+  void mirrorExportToProjectFolder(filename, doc.output('arraybuffer'));
   doc.save(filename);
 }
 
@@ -809,6 +811,7 @@ export async function exportPhase3FinalBookPdf(
   }
 
   const filename = `libro-${book.bookNumber}-claire-y-ethan-edicion-final-${lang.toLowerCase()}.pdf`;
+  void mirrorExportToProjectFolder(filename, doc.output('arraybuffer'));
   doc.save(filename);
 }
 
@@ -989,5 +992,6 @@ export async function exportPhase2ChapterPdf(
   }
 
   const filename = `libro-${book.bookNumber}-capitulo-${String(chapter.number).padStart(2, '0')}-${lang.toLowerCase()}.pdf`;
+  void mirrorExportToProjectFolder(filename, doc.output('arraybuffer'));
   doc.save(filename);
 }
