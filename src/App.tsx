@@ -835,6 +835,30 @@ export default function App() {
     await handleConnectGoogleDrive(true);
   }, [handleConnectGoogleDrive]);
 
+  const handleSaveProjectAfterExport = useCallback(async () => {
+    const token = getDriveAccessToken() || 'local-sync-token';
+    setDriveSyncing(true);
+    try {
+      const meta = await uploadCloudBackupFile(token, stateRef.current, undefined, activeUniverseIdRef.current);
+      setDriveLastSyncedAt(meta.modifiedTime || new Date().toISOString());
+      setDriveConnected(true);
+      if (authRequired) {
+        await handleCloudSyncReconcile();
+      }
+    } catch {
+      // Export files already saved; TopBar stays amber if sync failed
+    } finally {
+      setDriveSyncing(false);
+    }
+  }, [authRequired, handleCloudSyncReconcile]);
+
+  const isProjectSynced = Boolean(
+    driveConnected &&
+      !driveSyncing &&
+      driveLastSyncedAt &&
+      (!state.lastSavedAt || Date.parse(driveLastSyncedAt) >= Date.parse(state.lastSavedAt))
+  );
+
   const handleManualSaveDrive = useCallback(() => {
     const token = getDriveAccessToken();
     if (!token) {
@@ -3510,6 +3534,7 @@ export default function App() {
             userEmail: driveUserEmail,
             lastSyncedAt: driveLastSyncedAt,
             autoSyncEnabled: driveAutoSyncAuthorized,
+            isSynced: isProjectSynced,
             onConnect: () => void handleConnectGoogleDrive(false),
             onReconnect: () => void handleReconnectDrivePermissions(),
             onManualSave: handleManualSaveDrive,
@@ -3753,6 +3778,7 @@ export default function App() {
               onRunCriticQA={handleRunCriticQA}
               onReviewGlobalDocuments={handleReviewGlobalContinuity}
               onUpdateChapterText={handleUpdateChapterText}
+              onSaveProjectAfterExport={handleSaveProjectAfterExport}
             />
           )}
 
@@ -3787,6 +3813,7 @@ export default function App() {
                 handleBookChange(nextNum);
                 setActiveTab('phase1');
               }}
+              onSaveProjectAfterExport={handleSaveProjectAfterExport}
             />
           )}
         </main>

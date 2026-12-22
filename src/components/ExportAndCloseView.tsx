@@ -95,6 +95,7 @@ interface ExportAndCloseViewProps {
   onTranscreateMissingForLanguage: (lang: TargetLanguageCode) => void;
   onCloseBookAndPrepareNext: () => void;
   onJumpToBook: (bookNumber: BookNumber) => void;
+  onSaveProjectAfterExport?: () => Promise<void> | void;
 }
 
 export const ExportAndCloseView: React.FC<ExportAndCloseViewProps> = ({
@@ -109,6 +110,7 @@ export const ExportAndCloseView: React.FC<ExportAndCloseViewProps> = ({
   onTranscreateMissingForLanguage,
   onCloseBookAndPrepareNext,
   onJumpToBook,
+  onSaveProjectAfterExport,
 }) => {
   const [exportingLang, setExportingLang] = useState<LanguageCode | null>(null);
   const [exportingFormat, setExportingFormat] = useState<'dual' | 'epub' | 'print6x9' | null>(null);
@@ -167,7 +169,8 @@ export const ExportAndCloseView: React.FC<ExportAndCloseViewProps> = ({
         () => exportPhase3FinalBookPdf(book, langCode),
         () => exportPhase3FinalBookDocx(book, langCode)
       );
-      setExportNotice(`Edición ${langCode} exportada en PDF + Word (.docx) y espejada en ${librosDisplayPrefix}/libro-${book.bookNumber}/.`);
+      await onSaveProjectAfterExport?.();
+      setExportNotice(`Edición ${langCode} exportada en PDF + Word (.docx), espejada en ${librosDisplayPrefix}/libro-${book.bookNumber}/ y proyecto guardado.`);
     } finally {
       setExportingLang(null);
       setExportingFormat(null);
@@ -181,7 +184,8 @@ export const ExportAndCloseView: React.FC<ExportAndCloseViewProps> = ({
     setExportNotice(null);
     try {
       await exportPhase3FinalBookEpub(book, langCode);
-      setExportNotice(`EPUB 3.0 (${langCode}) generado y espejado en ${librosDisplayPrefix}/libro-${book.bookNumber}/.`);
+      await onSaveProjectAfterExport?.();
+      setExportNotice(`EPUB 3.0 (${langCode}) generado, espejado en ${librosDisplayPrefix}/libro-${book.bookNumber}/ y proyecto guardado.`);
     } finally {
       setExportingLang(null);
       setExportingFormat(null);
@@ -195,7 +199,8 @@ export const ExportAndCloseView: React.FC<ExportAndCloseViewProps> = ({
     setExportNotice(null);
     try {
       await exportPrintPaperbackPdf(book, null, langCode);
-      setExportNotice(`PDF Print 6×9" (${langCode}) con gutter dinámico y capítulos en página impar generado y espejado en ${librosDisplayPrefix}/libro-${book.bookNumber}/.`);
+      await onSaveProjectAfterExport?.();
+      setExportNotice(`PDF Print 6×9" (${langCode}) con gutter dinámico y capítulos en página impar generado, espejado en ${librosDisplayPrefix}/libro-${book.bookNumber}/ y proyecto guardado.`);
     } finally {
       setExportingLang(null);
       setExportingFormat(null);

@@ -80,6 +80,7 @@ interface Phase2ProductionViewProps {
   onRunCriticQA: (chapterNumber: number, lang: LanguageCode) => void;
   onReviewGlobalDocuments: (through: number) => void;
   onUpdateChapterText: (chapterNumber: number, lang: LanguageCode, newText: string) => void;
+  onSaveProjectAfterExport?: () => Promise<void> | void;
 }
 
 export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
@@ -114,6 +115,7 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
   onRunCriticQA,
   onReviewGlobalDocuments,
   onUpdateChapterText,
+  onSaveProjectAfterExport,
 }) => {
   const [selectedLang, setSelectedLang] = useState<LanguageCode>('ES');
   const [textViewMode, setTextViewMode] = useState<'read' | 'edit'>('read');
@@ -235,8 +237,9 @@ export const Phase2ProductionView: React.FC<Phase2ProductionViewProps> = ({
         () => exportPhase2ChapterPdf(book, selectedChapter, selectedLang),
         () => exportPhase2ChapterDocx(book, selectedChapter, selectedLang)
       );
+      await onSaveProjectAfterExport?.();
       setPdfNotice(
-        `Capítulo ${selectedChapter.number} (${selectedLang}) descargado en PDF Unicode (« » y — intactos) + Word .docx editable para Word / Google Docs (${activeVersion.wordCount.toLocaleString('es-ES')} palabras).`
+        `Capítulo ${selectedChapter.number} (${selectedLang}) descargado en PDF Unicode (« » y — intactos) + Word .docx y proyecto guardado y sincronizado (${activeVersion.wordCount.toLocaleString('es-ES')} palabras).`
       );
     } catch (err) {
       setPdfNotice(

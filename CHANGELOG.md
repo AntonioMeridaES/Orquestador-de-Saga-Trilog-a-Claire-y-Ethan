@@ -1,5 +1,15 @@
 # Changelog
 
+## [v1.2.0-final] - 2026-12-22
+### Added
+- **Despliegue online activo en Firebase App Hosting (`europe-west4`):** https://orquestador-saga--gen-lang-client-0346727712.europe-west4.hosted.app (`authMode: remote`, `authRequired: true`, `allowed_users/eltoni6699@gmail.com`).
+- **Cloud Firestore (`eur3`), Firebase Storage (`US-EAST1`), Secret Manager (`GEMINI_API_KEY`, `GEMINI_API_KEY_FALLBACK`) y reglas L2 desplegadas.**
+- **Barra de progreso en vivo (`src/App.tsx`):** porcentaje (`%`), contador de tiempo (`m:ss`), tono ámbar en reintentos `429`/`503`, botón `Ver log en vivo` y `Detener` para cualquier operación larga.
+- **Guardado completo automático al exportar (`Phase2ProductionView.tsx`, `ExportAndCloseView.tsx`, `App.tsx`):** al descargar PDF/Word/EPUB se guarda automáticamente el proyecto en local y nube.
+- **Indicador de sincronización en `Guardar en Proyecto` (`TopBar.tsx`):** verde (`Al día`) cuando está guardado y sincronizado, amarillo cuando hay cambios pendientes.
+### Fixed
+- Alineado `esbuild` a `^0.28.0` y movido `tsx` a `dependencies` en `package.json` para compatibilidad con `npm prune --production` de Cloud Build.
+
 ## [v1.1.0-final] - 2026-12-22
 ### Added
 - **Sub-fase `v1.1c` (Acceso Remoto Google L2 + Sincronismo Anti-Machaque):**

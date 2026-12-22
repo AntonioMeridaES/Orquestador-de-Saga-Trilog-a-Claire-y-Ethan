@@ -24,7 +24,7 @@ Estudio editorial para planificar, redactar, auditar con doble filtro (`2A` Cont
 | Entorno | Dirección Web | Puerto | Autenticación |
 | --- | --- | --- | --- |
 | **Local (tu PC)** | **http://localhost:3000** | **`3000`** *(configurable en `.env` con `PORT`)* | **Sin login** (`AUTH_MODE=local`, directo al estudio) |
-| **Remoto / Online** | URL de tu despliegue en Firebase / Cloud Run *(proyecto `gen-lang-client-0346727712`)* | `443` (HTTPS) / `PORT` del contenedor | **Cuenta Google obligatoria** (`AUTH_MODE=remote` + lista blanca `ALLOWED_GOOGLE_EMAILS`) |
+| **Remoto / Online** | **https://orquestador-saga--gen-lang-client-0346727712.europe-west4.hosted.app** | `443` (HTTPS) | **Cuenta Google obligatoria** (`eltoni6699@gmail.com` · `AUTH_MODE=remote`) |
 
 - **Consola Firebase reutilizable:** https://console.firebase.google.com/project/gen-lang-client-0346727712/overview
 - **Comprobación rápida de salud del servidor local:** http://localhost:3000/api/health
@@ -85,7 +85,7 @@ La interfaz usa estética **Frost Glassmorphism luminosa (Zero-CDN)** en un eje 
 
 ## 5. Exportación Automática, EPUB 3.0, Print 6×9" y Concept Art
 
-- **Guardado automático en carpeta `libros/`:** cada vez que descargas un `.pdf`, `.docx` o `.epub`, el navegador lo descarga y el servidor lo guarda automáticamente en la carpeta del proyecto (`POST /api/export/save-local`, escritura atómica con sustitución automática del archivo anterior):
+- **Guardado automático al exportar e indicador de sincronización:** cada vez que descargas un `.pdf`, `.docx` o `.epub`, el archivo se guarda automáticamente en `libros/` (sobrescribiendo el anterior) **y además se guarda y sincroniza el proyecto completo** en local (y en la nube en modo remoto). El botón **`Guardar en Proyecto`** de la cabecera se muestra en **verde (`Al día`)** cuando todo está guardado y sincronizado, y en **amarillo** cuando hay cambios pendientes.
   - Capítulos individuales: `libros/libro-{N}/capitulos/` *(o `universes/<id>/libros/libro-{N}/capitulos/` en otros universos)*.
   - Libro completo y escaletas: `libros/libro-{N}/`.
 - **Edición Digital (`EPUB 3.0`):** disponible en **Exportación y Cierre**, genera archivo `.epub` válido (`mimetype` sin compresión primero, `OPF`, `nav.xhtml`, `toc.xhtml`) preservando tipografía española (`« »`, `—` y `* * *`).
@@ -168,7 +168,8 @@ npm.cmd run build                   # Compilación de producción en dist/
 - **`v0.9.0-first-functional`:** primera versión funcional en modo local (Libro 1 Cap. 1–6).
 - **`v1.0.0-stable`:** estado estable previo a la transformación `v1.1` (Libro 1 Cap. 1–19, respaldo gratuita/pago, guardado automático en `libros/`).
 - **`v1.1.0-ipo-universes`:** hito `v1.1a + v1.1b` (Frost Glassmorphism Zero-CDN, IPO centrado, EPUB 3.0, Print 6×9", Concept Art y Motor Multi-Universo).
-- **`v1.1.0-final`** *(rama `feat/v1.1-ipo-universes-firebase`)*: añade `v1.1c` (acceso remoto Google L2, sincronismo anti-machaque `409`, reglas Firebase L2 y documentación completa).
+- **`v1.1.0-final`:** añade `v1.1c` (acceso remoto Google L2, sincronismo anti-machaque `409`, reglas Firebase L2 y documentación completa).
+- **`v1.2.0-final`** *(rama `feat/v1.1-ipo-universes-firebase`)*: web online activa en Firebase App Hosting (`https://orquestador-saga--gen-lang-client-0346727712.europe-west4.hosted.app`), barra de progreso en vivo con `%` y tiempo `m:ss`, guardado automático completo al descargar e indicador verde/amarillo en **`Guardar en Proyecto`**.
 
 ---
 

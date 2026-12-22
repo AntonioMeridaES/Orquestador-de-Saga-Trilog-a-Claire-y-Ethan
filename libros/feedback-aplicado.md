@@ -1,5 +1,11 @@
 # Historial Permanente de Feedback Editorial
 
+=== REGLAS EDITORIALES UNIVERSALES HEREDADAS ===
+1. DISCIPLINA DE POV: Tercera persona focalizada íntima (close third person), sin saltos de perspectiva (cero head-hopping) dentro de la misma escena.
+2. TIPOGRAFÍA ESPAÑOLA: Diálogos con raya larga (—) y comillas angulares (« ») para citas o pensamientos destacados.
+3. CONTINUIDAD VERIFICABLE: Toda auditoría 2A/2B debe respaldar sus hallazgos con citas exactas [M#] del manuscrito y [S#] de la Biblia o escaleta.
+4. NATURALIDAD EN NOMBRES: Usa el nombre de pila en narración cercana; reserva nombre y apellido para presentaciones formales o documentos oficiales.
+
 ## 1. Libro 1 · Global — Aplicado (2026-11-21T19:18:10.656Z)
 
 vale está todo muy bien necesito que utilices en general un lenguaje más adaptado y más coloquial no tan técnico. Tiene que ser un libro entretenido no dicatico.
@@ -214,7 +220,7 @@ Después de cualquier cambio, repetir esta comprobación sobre el capítulo comp
 
 No asumir que un dato es correcto porque figuraba en un borrador o recibió anteriormente 10/10. Si las fuentes se contradicen o falta contexto, señalarlo y dejar pendiente la aprobación.
 
-## 25. Libro 1 · Global — Aplicado (2026-12-22T11:52:40.761Z)
+## 25. Libro 1 · Global — Aplicado (2026-12-22T15:18:38.411Z)
 
 REGLA PERMANENTE — LIBRO 1, CAPÍTULOS 07–44
 

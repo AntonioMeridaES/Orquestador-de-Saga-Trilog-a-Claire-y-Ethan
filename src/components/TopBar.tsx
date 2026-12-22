@@ -38,6 +38,7 @@ export interface DriveStatusProps {
   userEmail: string | null;
   lastSyncedAt: string | null;
   autoSyncEnabled: boolean;
+  isSynced?: boolean;
   onConnect: () => void;
   onReconnect: () => void;
   onManualSave: () => void;
@@ -270,11 +271,22 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 disabled={drive.syncing}
                 onClick={drive.onManualSave}
-                title="Guardar ahora en data/ y libros/"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#047857] bg-white/80 hover:bg-white border border-[#10b981]/35 disabled:opacity-50 rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                title={
+                  drive.isSynced
+                    ? 'Todo guardado y sincronizado en el proyecto (al día)'
+                    : 'Hay cambios pendientes de guardar o sincronizar'
+                }
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border disabled:opacity-50 rounded-full transition-colors whitespace-nowrap cursor-pointer shadow-xs ${
+                  drive.isSynced
+                    ? 'text-white bg-[#10b981] hover:bg-[#059669] border-[#059669]'
+                    : 'text-[#0f172a] bg-[#f59e0b] hover:bg-[#fbbf24] border-[#d97706]'
+                }`}
               >
-                <CloudUpload className="w-3.5 h-3.5 text-[#10b981]" aria-hidden="true" />
-                <span>Guardar en Proyecto</span>
+                <CloudUpload
+                  className={`w-3.5 h-3.5 ${drive.isSynced ? 'text-white' : 'text-[#0f172a]'}`}
+                  aria-hidden="true"
+                />
+                <span>{drive.isSynced ? 'Guardar en Proyecto · Al día' : 'Guardar en Proyecto'}</span>
               </button>
 
               <button
