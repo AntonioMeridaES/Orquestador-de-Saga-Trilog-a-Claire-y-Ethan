@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { exportPhase2ChapterDocx } from './utils/docxExport';
+import { exportPhase2ChapterPdf } from './utils/pdfExport';
 import { AgentLogPanel } from './components/AgentLogPanel';
 import { FreeQuotaPanel } from './components/FreeQuotaPanel';
 import { GlobalContinuityPanel } from './components/GlobalContinuityPanel';
@@ -510,7 +512,7 @@ export default function App() {
         detail,
       });
     },
-    [appendLog]
+    [appendLog, phase2ChapterNum]
   );
 
   // ---------------------------------------------------------------------------
@@ -566,7 +568,7 @@ export default function App() {
         setDriveSyncing(false);
       }
     },
-    [appendLog]
+    [appendLog, phase2ChapterNum]
   );
 
   const handleConnectGoogleDrive = useCallback(
@@ -894,6 +896,15 @@ export default function App() {
       try {
         const meta = await uploadCloudBackupFile(token, pending.targetState, pending.existingFileId, activeUniverseIdRef.current);
         setDriveLastSyncedAt(meta.modifiedTime || new Date().toISOString());
+        // Always mirror the active drafted chapter's PDF + Word into libros/ (no browser download popup)
+        const activeBk = pending.targetState.books[pending.targetState.activeBook];
+        const activeCh = activeBk?.chapters.find((c) => c.number === phase2ChapterNum);
+        if (activeCh?.versions.ES?.text?.trim()) {
+          await Promise.allSettled([
+            exportPhase2ChapterPdf(activeBk, activeCh, 'ES', { mirrorOnly: true }),
+            exportPhase2ChapterDocx(activeBk, activeCh, 'ES', { mirrorOnly: true }),
+          ]);
+        }
         if (enableAutoSync) {
           setDriveAutoSyncAuthorized(true);
           driveAutoSyncRef.current = true;
@@ -927,7 +938,7 @@ export default function App() {
         setDriveSyncing(false);
       }
     },
-    [appendLog]
+    [appendLog, phase2ChapterNum]
   );
 
   const handleCancelDriveConfirm = useCallback(() => {

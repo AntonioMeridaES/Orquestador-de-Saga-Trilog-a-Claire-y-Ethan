@@ -166,7 +166,8 @@ function makeRunningHeaderFooter(headerText: string) {
 export async function exportPhase2ChapterDocx(
   book: BookState,
   chapter: ChapterData,
-  lang: LanguageCode = 'ES'
+  lang: LanguageCode = 'ES',
+  options?: { mirrorOnly?: boolean }
 ): Promise<void> {
   const version = chapter.versions[lang];
   if (!version?.text?.trim()) {
@@ -290,6 +291,10 @@ export async function exportPhase2ChapterDocx(
 
   const blob = await Packer.toBlob(doc);
   const filename = `libro-${book.bookNumber}-capitulo-${String(chapter.number).padStart(2, '0')}-${lang.toLowerCase()}.docx`;
+  if (options?.mirrorOnly) {
+    await mirrorExportToProjectFolder(filename, await blob.arrayBuffer());
+    return;
+  }
   downloadDocxBlob(blob, filename);
 }
 

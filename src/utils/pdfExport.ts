@@ -822,7 +822,8 @@ export async function exportPhase3FinalBookPdf(
 export async function exportPhase2ChapterPdf(
   book: BookState,
   chapter: ChapterData,
-  lang: LanguageCode = 'ES'
+  lang: LanguageCode = 'ES',
+  options?: { mirrorOnly?: boolean }
 ): Promise<void> {
   const version = chapter.versions[lang];
   if (!version?.text?.trim()) {
@@ -992,6 +993,10 @@ export async function exportPhase2ChapterPdf(
   }
 
   const filename = `libro-${book.bookNumber}-capitulo-${String(chapter.number).padStart(2, '0')}-${lang.toLowerCase()}.pdf`;
+  if (options?.mirrorOnly) {
+    await mirrorExportToProjectFolder(filename, doc.output('arraybuffer'));
+    return;
+  }
   void mirrorExportToProjectFolder(filename, doc.output('arraybuffer'));
   doc.save(filename);
 }
