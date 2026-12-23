@@ -11,6 +11,7 @@ import { RemoteAuthGate } from './components/RemoteAuthGate';
 import { SyncConflictModal, type SyncConflictRequest } from './components/SyncConflictModal';
 import {
   apiFetch,
+  fetchSyncStatus,
   getRemoteIdToken,
   initRemoteAuth,
   isFirebaseClientConfigured,
@@ -807,6 +808,43 @@ export default function App() {
     }
   }, [reloadActiveUniverseFromServer]);
 
+  const remoteStartupCheckDoneRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!authRequired || !remoteUser || remoteAuthLoading) return;
+    const sessionKey = `${remoteUser.uid}:${activeUniverseId}`;
+    if (remoteStartupCheckDoneRef.current === sessionKey) return;
+    remoteStartupCheckDoneRef.current = sessionKey;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const status = await fetchSyncStatus(activeUniverseId);
+        if (cancelled || !status.configured || !status.remote) return;
+        if (status.decision === 'pull_remote') {
+          const outcome = await reconcileSyncApi(activeUniverseId, 'pull');
+          if (cancelled) return;
+          if (!outcome.conflict) {
+            await reloadActiveUniverseFromServer(activeUniverseId);
+            setImportNotice('Se cargó automáticamente la versión más reciente desde la nube.');
+          }
+        } else if (status.decision === 'conflict') {
+          setSyncConflict({
+            universeId: activeUniverseId,
+            local: status.local,
+            remote: status.remote,
+            message:
+              'La copia guardada en Firebase es distinta a la del servidor actual. Elige qué versión deseas conservar antes de continuar.',
+          });
+        }
+      } catch {
+        // Non-blocking startup probe; user can still click «Sync Nube» manually.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeUniverseId, authRequired, reloadActiveUniverseFromServer, remoteAuthLoading, remoteUser]);
+
   const handleResolveSyncConflict = useCallback(
     async (direction: 'push' | 'pull') => {
       if (!syncConflict) return;
@@ -866,8 +904,12 @@ export default function App() {
       if (authRequired) {
         await handleCloudSyncReconcile();
       }
-    } catch {
-      // Export files already saved; TopBar stays amber if sync failed
+    } catch (err) {
+      setBannerError(
+        `Los archivos se descargaron, pero falló el guardado en el proyecto: ${
+          err instanceof Error ? err.message : String(err)
+        }`
+      );
     } finally {
       setDriveSyncing(false);
     }
@@ -936,11 +978,16 @@ export default function App() {
           setDriveAutoSyncAuthorized(true);
           driveAutoSyncRef.current = true;
         }
+        if (authRequired) {
+          await handleCloudSyncReconcile();
+        }
         setDriveConfirmRequest(null);
         pendingDriveUploadRef.current = null;
 
         setImportNotice(
-          `Guardado confirmado en Google Drive: Mi unidad / ${DRIVE_FOLDER_NAME} / ${DRIVE_SYNC_FILENAME}.`
+          authRequired
+            ? `Guardado confirmado y sincronizado con la nube (${DRIVE_SYNC_FILENAME}).`
+            : `Guardado confirmado en Google Drive: Mi unidad / ${DRIVE_FOLDER_NAME} / ${DRIVE_SYNC_FILENAME}.`
         );
         appendLog({
           bookNumber: pending.targetState.activeBook,
@@ -965,7 +1012,7 @@ export default function App() {
         setDriveSyncing(false);
       }
     },
-    [appendLog, phase2ChapterNum]
+    [appendLog, authRequired, handleCloudSyncReconcile, phase2ChapterNum]
   );
 
   const handleCancelDriveConfirm = useCallback(() => {
