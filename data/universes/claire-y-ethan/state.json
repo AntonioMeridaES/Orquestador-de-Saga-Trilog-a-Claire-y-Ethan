@@ -2872,7 +2872,8 @@
             },
             "continuitySummary": "Ethan termina su jornada laboral y se dirige a Cambridge para observar la exposición de arte de Claire. Desde la acera, la ve segura de sí misma y rodeada de gente, lo que refuerza su admiración y le hace entender que ella no necesita ser rescatada. Tras un incidente con un taxi al intentar cruzar la calle, decide no entrar, envía un mensaje breve de felicitación y regresa a su apartamento en Back Bay. Allí, se reencuentra con Hannah en una cena marcada por la rutina y la falta de conexión emocional, confirmando el abismo existente en su relación."
           },
-          "humanValidated": false
+          "humanValidated": true,
+          "humanValidatedAt": "2026-12-22T22:00:00.000Z"
         },
         {
           "number": 21,
@@ -7561,7 +7562,7 @@
       "activeInSaga": false
     }
   ],
-  "lastSavedAt": "2026-12-23T08:08:08.481Z",
+  "lastSavedAt": "2026-12-23T08:19:09.862Z",
   "budget": {
     "limitEur": 5,
     "initialSpentEur": 4.13,
