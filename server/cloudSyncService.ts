@@ -264,6 +264,28 @@ interface FirestoreFieldValue {
   integerValue?: string;
 }
 
+async function readCloudErrorDetail(res: Response): Promise<string> {
+  try {
+    const text = await res.text();
+    if (!text) return `HTTP ${res.status}`;
+    try {
+      const parsed = JSON.parse(text) as { error?: { message?: string } | string };
+      const msg =
+        typeof parsed?.error === 'string'
+          ? parsed.error
+          : typeof parsed?.error?.message === 'string'
+            ? parsed.error.message
+            : '';
+      if (msg) return `HTTP ${res.status}: ${msg.slice(0, 180)}`;
+    } catch {
+      // Non-JSON error body
+    }
+    return `HTTP ${res.status}: ${text.replace(/\s+/g, ' ').trim().slice(0, 180)}`;
+  } catch {
+    return `HTTP ${res.status}`;
+  }
+}
+
 export class FirebaseCloudSyncAdapter implements CloudSyncStoreAdapter {
   readonly mode = 'firebase' as const;
   readonly configured = true;
@@ -316,7 +338,11 @@ export class FirebaseCloudSyncAdapter implements CloudSyncStoreAdapter {
     });
     if (res.status === 404) return null;
     if (!res.ok) {
-      throw new CloudSyncError(res.status === 401 || res.status === 403 ? res.status : 502, 'No se pudieron consultar los metadatos remotos.');
+      const detail = await readCloudErrorDetail(res);
+      throw new CloudSyncError(
+        res.status === 401 || res.status === 403 ? res.status : 502,
+        `No se pudieron consultar los metadatos remotos (${detail}).`
+      );
     }
     const doc = (await res.json()) as { fields?: Record<string, FirestoreFieldValue> };
     const f = doc.fields || {};
@@ -341,13 +367,17 @@ export class FirebaseCloudSyncAdapter implements CloudSyncStoreAdapter {
     const url = `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(this.bucket)}/o/${encodeURIComponent(objectPath)}?alt=media`;
     const res = await this.fetchImpl(url, {
       method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Firebase ${token}` },
       cache: 'no-store',
       signal: AbortSignal.timeout(CLOUD_FETCH_TIMEOUT_MS),
     });
     if (res.status === 404) return null;
     if (!res.ok) {
-      throw new CloudSyncError(res.status === 401 || res.status === 403 ? res.status : 502, 'No se pudo descargar la copia de la nube.');
+      const detail = await readCloudErrorDetail(res);
+      throw new CloudSyncError(
+        res.status === 401 || res.status === 403 ? res.status : 502,
+        `No se pudo descargar la copia de la nube (${detail}).`
+      );
     }
     const compressed = Buffer.from(await res.arrayBuffer());
     const raw = gunzipSync(compressed, {
@@ -380,16 +410,17 @@ export class FirebaseCloudSyncAdapter implements CloudSyncStoreAdapter {
     const storageRes = await this.fetchImpl(uploadUrl, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
+        Authorization: `Firebase ${token}`,
         'Content-Type': 'application/gzip',
       },
       body: gzipped,
       signal: AbortSignal.timeout(CLOUD_FETCH_TIMEOUT_MS),
     });
     if (!storageRes.ok) {
+      const detail = await readCloudErrorDetail(storageRes);
       throw new CloudSyncError(
         storageRes.status === 401 || storageRes.status === 403 ? storageRes.status : 502,
-        'No se pudo subir el estado comprimido a Firebase Storage.'
+        `No se pudo subir el estado comprimido a Firebase Storage (${detail}).`
       );
     }
 
@@ -415,9 +446,10 @@ export class FirebaseCloudSyncAdapter implements CloudSyncStoreAdapter {
       }),
     });
     if (!firestoreRes.ok) {
+      const detail = await readCloudErrorDetail(firestoreRes);
       throw new CloudSyncError(
         firestoreRes.status === 401 || firestoreRes.status === 403 ? firestoreRes.status : 502,
-        'No se pudo actualizar el índice de versión en Firestore.'
+        `No se pudo actualizar el índice de versión en Firestore (${detail}).`
       );
     }
 
