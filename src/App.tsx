@@ -901,7 +901,7 @@ export default function App() {
         ).toISOString()
       );
       setDriveConnected(true);
-      if (authRequired) {
+      if (authRequired || Boolean(getRemoteIdToken())) {
         await handleCloudSyncReconcile();
       }
     } catch (err) {
@@ -978,16 +978,17 @@ export default function App() {
           setDriveAutoSyncAuthorized(true);
           driveAutoSyncRef.current = true;
         }
-        if (authRequired) {
+        const shouldAutoSyncCloud = authRequired || Boolean(getRemoteIdToken());
+        if (shouldAutoSyncCloud) {
           await handleCloudSyncReconcile();
         }
         setDriveConfirmRequest(null);
         pendingDriveUploadRef.current = null;
 
         setImportNotice(
-          authRequired
+          shouldAutoSyncCloud
             ? `Guardado confirmado y sincronizado con la nube (${DRIVE_SYNC_FILENAME}).`
-            : `Guardado confirmado en Google Drive: Mi unidad / ${DRIVE_FOLDER_NAME} / ${DRIVE_SYNC_FILENAME}.`
+            : `Guardado en local (${DRIVE_SYNC_FILENAME}). Pulsa «Sync Nube» cuando quieras subirlo a Firebase.`
         );
         appendLog({
           bookNumber: pending.targetState.activeBook,
