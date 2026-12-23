@@ -11,6 +11,7 @@ import { RemoteAuthGate } from './components/RemoteAuthGate';
 import { SyncConflictModal, type SyncConflictRequest } from './components/SyncConflictModal';
 import {
   apiFetch,
+  getRemoteIdToken,
   initRemoteAuth,
   isFirebaseClientConfigured,
   reconcileSyncApi,
@@ -776,6 +777,9 @@ export default function App() {
     setBannerError(null);
     setCloudSyncing(true);
     try {
+      if (!getRemoteIdToken() && isFirebaseClientConfigured()) {
+        await signInWithGoogleRemote();
+      }
       const outcome = await reconcileSyncApi(targetId, 'auto');
       if (outcome.conflict) {
         setSyncConflict({

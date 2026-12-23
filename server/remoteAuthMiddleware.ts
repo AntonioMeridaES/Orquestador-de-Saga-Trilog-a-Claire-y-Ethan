@@ -258,7 +258,30 @@ export function createRemoteAuthMiddleware(options: RemoteAuthMiddlewareOptions 
 
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const mode = options.mode ?? getAuthMode();
+    const token = extractBearerToken(req.headers.authorization);
     if (mode !== 'remote') {
+      // In local mode, never require login — but if a Bearer token is supplied (e.g. clicking "Sync Nube"
+      // against Firebase from localhost), verify it and populate req.authUser/req.authToken.
+      const verifier = options.verifyIdToken ?? defaultVerifier;
+      if (token && verifier) {
+        try {
+          const verified = await verifier(token);
+          const normalizedEmail =
+            typeof verified?.email === 'string' ? verified.email.trim().toLowerCase() : '';
+          const allowedEmails = getAllowedSet();
+          if (
+            verified?.emailVerified === true &&
+            normalizedEmail &&
+            allowedEmails.size > 0 &&
+            allowedEmails.has(normalizedEmail)
+          ) {
+            req.authUser = { uid: verified.uid, email: normalizedEmail };
+            req.authToken = token;
+          }
+        } catch {
+          // Ignore invalid optional token in local mode; endpoints requiring Firebase auth will return 401.
+        }
+      }
       next();
       return;
     }
@@ -270,7 +293,6 @@ export function createRemoteAuthMiddleware(options: RemoteAuthMiddlewareOptions 
     }
 
     // Never trust spoofable headers (x-user-email, x-user-role) or client storage claims.
-    const token = extractBearerToken(req.headers.authorization);
     if (!token) {
       res.status(401).json({
         ok: false,

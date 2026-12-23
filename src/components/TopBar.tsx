@@ -331,9 +331,27 @@ export const TopBar: React.FC<TopBarProps> = ({
               </button>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded-full border border-[#10b981]/30 bg-[#10b981]/12 text-[#047857] whitespace-nowrap">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#10b981] shrink-0" aria-hidden="true" />
-              <span>Modo Local (Antigravity)</span>
+            <div className="inline-flex items-center gap-1.5">
+              {remoteAuth?.onCloudSync && (
+                <button
+                  type="button"
+                  disabled={remoteAuth.syncingCloud}
+                  onClick={remoteAuth.onCloudSync}
+                  title="Sincronizar este PC con Firebase (baja la nube si está más avanzada, sube si local está más avanzado o abre el selector de conflicto)"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#6d28d9] bg-[#8b5cf6]/10 hover:bg-[#8b5cf6]/18 border border-[#8b5cf6]/30 disabled:opacity-50 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {remoteAuth.syncingCloud ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>Sync Nube</span>
+                </button>
+              )}
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded-full border border-[#10b981]/30 bg-[#10b981]/12 text-[#047857] whitespace-nowrap">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#10b981] shrink-0" aria-hidden="true" />
+                <span>Modo Local (Antigravity)</span>
+              </div>
             </div>
           )}
 
